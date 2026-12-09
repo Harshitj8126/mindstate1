@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server"
 import { db } from "@/lib/db"
 import { getAuthContext, json, errorResponse, logEvent } from "@/lib/api-helpers"
+import { isVerticalMatch } from "@/lib/plans"
 import { z } from "zod"
 
 // ─── GET /api/v1/salon/appointments ────────────────────────────────────────
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
 
-  if (ctx.tenant.businessType !== "salon") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "salon")) {
     return errorResponse("Salon module is only available for salon / beauty parlor businesses", 403)
   }
 
@@ -102,7 +103,7 @@ export async function POST(req: NextRequest) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
 
-  if (ctx.tenant.businessType !== "salon") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "salon")) {
     return errorResponse("Salon module is only available for salon / beauty parlor businesses", 403)
   }
 

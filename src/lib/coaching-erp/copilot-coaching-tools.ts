@@ -68,7 +68,7 @@ export async function registerCoachingTools(): Promise<{ registered: number; cre
           destructive: false,
           requiresConfirmation: slug === "coaching.ai_generate_paper",
           enabled: true,
-          vertical: "Coaching",
+          vertical: "coaching",
         },
       })
       created++

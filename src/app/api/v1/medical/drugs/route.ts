@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server"
 import { db } from "@/lib/db"
 import { getAuthContext, json, errorResponse, logEvent } from "@/lib/api-helpers"
+import { isVerticalMatch } from "@/lib/plans"
 import { z } from "zod"
 
 // ─── GET /api/v1/medical/drugs ───────────────────────────────────────────────
@@ -9,7 +10,7 @@ export async function GET(req: NextRequest) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
 
-  if (ctx.tenant.businessType !== "medical_store") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "medical_store")) {
     return errorResponse("Pharmacy module is only available for medical store businesses", 403)
   }
 
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
 
-  if (ctx.tenant.businessType !== "medical_store") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "medical_store")) {
     return errorResponse("Pharmacy module is only available for medical store businesses", 403)
   }
 

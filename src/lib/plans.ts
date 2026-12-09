@@ -344,6 +344,36 @@ export const BUSINESS_TYPES = [
 
 export type ErpTemplateId = "template_1" | "template_2" | "template_3" | "template_4"
 
+const VERTICAL_EQUIVALENTS: Record<string, string[]> = {
+  restaurant: ["restaurant", "food_beverage"],
+  food_beverage: ["food_beverage", "restaurant"],
+  salon: ["salon", "salons_spas"],
+  salons_spas: ["salons_spas", "salon"],
+  medical_store: ["medical_store", "pharmacies_wellness", "clinic", "health_diagnostics"],
+  pharmacies_wellness: ["pharmacies_wellness", "medical_store"],
+  clinic: ["clinic", "health_diagnostics", "medical_store"],
+  health_diagnostics: ["health_diagnostics", "clinic", "medical_store"],
+  coaching: ["coaching", "academies_fitness"],
+  academies_fitness: ["academies_fitness", "coaching"],
+  retail: ["retail", "kirana", "supermarkets_kirana", "d2c_brands"],
+  kirana: ["kirana", "retail", "supermarkets_kirana"],
+  supermarkets_kirana: ["supermarkets_kirana", "retail", "kirana"],
+  services: ["services", "laundry_appliances"],
+  laundry_appliances: ["laundry_appliances", "services"],
+  msme: ["msme", "d2c_brands"],
+  d2c_brands: ["d2c_brands", "msme", "retail"],
+  auto_service: ["auto_service", "auto", "laundry_appliances"],
+  auto: ["auto", "auto_service"],
+}
+
+/** Check if a tenant's businessType matches a legacy or master vertical target. */
+export function isVerticalMatch(businessType: string | undefined, target: string): boolean {
+  if (!businessType) return false
+  if (businessType === target) return true
+  const group = VERTICAL_EQUIVALENTS[target] || [target]
+  return group.includes(businessType)
+}
+
 export function getErpTemplateForBusinessType(businessType: string | undefined): {
   templateId: ErpTemplateId
   templateName: string

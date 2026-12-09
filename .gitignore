@@ -19,6 +19,10 @@ tool-results/
 # because git can't re-include a file whose parent dir is excluded.
 docs/*
 !docs/FIREBASE-SETUP.md
+!docs/VERTICAL-INVENTORY.md
+!docs/MODULE-INVENTORY.md
+!docs/COPILOT-ARCHITECTURE.md
+!docs/IMPLEMENTATION-ROADMAP.md
 # Phase A-D build prompts — must be tracked (were silently dropped by docs/* rule)
 !docs/AI-AGENT-BUILD-PROMPTS/
 !docs/AI-AGENT-BUILD-PROMPTS/*
@@ -216,6 +220,8 @@ watchdog.pid
 !tests/r4-phase-4.test.ts
 !tests/r4-phase-5.test.ts
 !tests/r4-phase-6.test.ts
+!tests/copilot-phase1-2-fixes.test.ts
+!tests/business-os-phase3-4.test.ts
 .env
 .env.*
 node_modules/

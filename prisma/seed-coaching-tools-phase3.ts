@@ -16,7 +16,7 @@ const phase3Tools = [
     slug: "coaching.ai_generate_paper",
     name: "Generate AI Exam Paper",
     description: "Generate an exam paper from a syllabus + difficulty distribution via the LLM. Creates CoachQuestion rows for each generated question (aiGenerated=true), compiles questionPaperJson + answerKeyJson, and saves a CoachAiPaper (status=generated). Must be approved + published before it becomes a CoachExam. Requires confirmation — bulk LLM cost.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -47,7 +47,7 @@ const phase3Tools = [
     slug: "coaching.ai_analyze_performance",
     name: "Analyze Student Performance (AI)",
     description: "Generate a per-exam OR weekly performance analysis for a student. Aggregates subject-wise + topic-wise scores, identifies weak/strong topics, recommends DPPs for weak topics, predicts next-mock rank via linear regression on last 4 attempts, generates a parent-friendly narrative via LLM. Saves a CoachAiAnalysis row.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -72,7 +72,7 @@ const phase3Tools = [
     slug: "coaching.ai_answer_doubt",
     name: "Answer Doubt (AI)",
     description: "Generate an AI answer to a student's doubt using RAG (top-5 textbook chunks) + LLM. Saves aiAnswer + aiConfidence + aiCitationJson. If confidence < 0.7, auto-escalates to faculty. If no matching faculty, escalates to owner via AiActionProposal.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -102,7 +102,7 @@ const phase3Tools = [
     slug: "coaching.send_otp_whatsapp",
     name: "Send Parent OTP (WhatsApp)",
     description: "Generate a 6-digit OTP, hash it, save a CoachParentOtp record (10-min expiry), and dispatch the coaching_otp_login WhatsApp template to the parent. In dev mode (no WHATSAPP_TOKEN), the OTP is logged + the dispatch returns dev=true.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -129,7 +129,7 @@ const phase3Tools = [
     slug: "coaching.verify_otp_whatsapp",
     name: "Verify Parent OTP",
     description: "Verify a 6-digit OTP against the latest non-verified CoachParentOtp for this parentPhone. Enforces expiry (10 min) + max attempts (5). On success, issues a 7-day parent JWT scoped to one student. Returns the JWT + studentId + expiresAt.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -161,7 +161,7 @@ const phase3Tools = [
     slug: "coaching.recommend_dpp",
     name: "Recommend DPPs for Weak Topics",
     description: "Given an existing CoachAiAnalysis, return the recommended DPP IDs for the student's weak topics (score < 50%). Each weak topic is matched to up to 3 CoachDpp rows by subject + topic.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {

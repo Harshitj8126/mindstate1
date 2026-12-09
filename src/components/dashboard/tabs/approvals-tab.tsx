@@ -32,6 +32,19 @@ interface Proposal {
   createdAt: string
 }
 
+interface CopilotApproval {
+  id: string
+  sessionId: string
+  proposal: {
+    command?: string
+    preview?: string
+    plan?: Array<{ toolSlug: string; args?: any }>
+  } | null
+  status: string
+  createdAt: string
+  expiresAt?: string | null
+}
+
 // ─── Constants ──────────────────────────────────────────────────────────────
 const PROPOSAL_TYPE_META: Record<string, { label: string; icon: any; color: string }> = {
   broadcast: { label: "Broadcast", icon: MessageSquare, color: "bg-blue-100 text-blue-700" },
@@ -67,6 +80,7 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
 // ─── Main Tab ──────────────────────────────────────────────────────────────────
 export function ApprovalsTab({ me, onRefresh }: { me: MeResponse; onRefresh: () => void }) {
   const [proposals, setProposals] = useState<Proposal[]>([])
+  const [copilotApprovals, setCopilotApprovals] = useState<CopilotApproval[]>([])
   const [counts, setCounts] = useState({ pending: 0, approved: 0, rejected: 0, executed: 0 })
   const [filter, setFilter] = useState<string>("pending")
   const [loading, setLoading] = useState(true)
@@ -74,13 +88,37 @@ export function ApprovalsTab({ me, onRefresh }: { me: MeResponse; onRefresh: () 
 
   const load = useCallback(() => {
     setLoading(true)
-    api.get<{ proposals: Proposal[]; counts: typeof counts }>(`/api/v1/ops/approvals?status=${filter}`).then((d) => {
+    const copilotStatus = filter === "executed" ? "approved" : filter
+    Promise.all([
+      api.get<{ proposals: Proposal[]; counts: typeof counts }>(`/api/v1/ops/approvals?status=${filter}`),
+      api.get<{ approvals: CopilotApproval[] }>(`/api/v1/copilot/approvals?status=${copilotStatus}`).catch(() => ({ approvals: [] })),
+    ]).then(([d, c]) => {
       setProposals(d.proposals || [])
-      setCounts(d.counts || counts)
+      setCopilotApprovals(c.approvals || [])
+      if (d.counts) setCounts(d.counts)
     }).catch(() => {}).finally(() => setLoading(false))
-  }, [filter, counts])
+  }, [filter])
 
   useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    const handler = () => load()
+    window.addEventListener("copilot:approval:changed", handler)
+    return () => window.removeEventListener("copilot:approval:changed", handler)
+  }, [load])
+
+  const handleCopilotAction = async (id: string, action: "approve" | "reject") => {
+    setBusyId(id)
+    try {
+      const res = await api.post<{ message?: string }>(`/api/v1/copilot/approvals/${id}/${action}`, {})
+      toast.success(res.message || `Copilot plan ${action}d`)
+      load(); onRefresh()
+    } catch (e: any) {
+      toast.error(e.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   const handleAction = async (id: string, action: "approve" | "reject" | "execute") => {
     setBusyId(id)
@@ -145,7 +183,7 @@ export function ApprovalsTab({ me, onRefresh }: { me: MeResponse; onRefresh: () 
               <Skeleton className="h-24 w-full" />
               <Skeleton className="h-24 w-full" />
             </div>
-          ) : filtered.length === 0 ? (
+          ) : filtered.length === 0 && copilotApprovals.length === 0 ? (
             <Card>
               <CardContent className="p-12 text-center">
                 <ShieldCheck className="w-10 h-10 mx-auto mb-2 opacity-30" />
@@ -159,6 +197,73 @@ export function ApprovalsTab({ me, onRefresh }: { me: MeResponse; onRefresh: () 
             </Card>
           ) : (
             <div className="grid gap-3">
+              {copilotApprovals.map((ca) => {
+                const isBusy = busyId === ca.id
+                const steps = ca.proposal?.plan || []
+                return (
+                  <Card key={`copilot-${ca.id}`} className="border-brand/30 hover:shadow-sm transition-shadow">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="flex items-center justify-center w-9 h-9 rounded-lg shrink-0 bg-brand/10 text-brand">
+                          <Sparkles className="w-4 h-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-3 mb-1">
+                            <div className="min-w-0">
+                              <div className="font-medium text-sm">
+                                Copilot Plan: {ca.proposal?.command || "Action confirmation"}
+                              </div>
+                              <div className="text-xs text-muted-foreground mt-0.5">
+                                {ca.proposal?.preview || `${steps.length} step(s) awaiting confirmation`}
+                              </div>
+                            </div>
+                            <Badge variant="outline" className="text-[10px] shrink-0">Central Copilot</Badge>
+                          </div>
+                          {steps.length > 0 && (
+                            <div className="mt-2 space-y-1">
+                              {steps.map((s, idx) => (
+                                <div key={idx} className="text-[11px] font-mono bg-muted/40 px-2 py-1 rounded truncate">
+                                  {idx + 1}. {s.toolSlug}({JSON.stringify(s.args || {})})
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-3 flex-wrap text-[11px] text-muted-foreground mt-2">
+                            <Badge className={cn("text-[10px]", (STATUS_META[ca.status] || STATUS_META.pending).color)}>
+                              {(STATUS_META[ca.status] || STATUS_META.pending).label}
+                            </Badge>
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {new Date(ca.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                          </div>
+                          {ca.status === "pending" && (
+                            <div className="flex items-center gap-2 mt-3 flex-wrap">
+                              <Button
+                                size="sm"
+                                onClick={() => handleCopilotAction(ca.id, "approve")}
+                                disabled={isBusy}
+                                className="bg-brand hover:bg-brand/90 text-brand-foreground"
+                              >
+                                {isBusy ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Zap className="w-3.5 h-3.5 mr-1" />}
+                                Approve & Execute
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleCopilotAction(ca.id, "reject")}
+                                disabled={isBusy}
+                              >
+                                <X className="w-3.5 h-3.5 mr-1" /> Reject
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )
+              })}
               {filtered.map((p) => {
                 const typeMeta = PROPOSAL_TYPE_META[p.proposalType] || PROPOSAL_TYPE_META.recommendation
                 const TypeIcon = typeMeta.icon

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
 import { getAuthContext, json, errorResponse, logEvent } from "@/lib/api-helpers"
+import { isVerticalMatch } from "@/lib/plans"
 import { z } from "zod"
 import {
   createInventoryItem,
@@ -13,7 +14,7 @@ import {
 export async function GET(req: NextRequest) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
-  if (ctx.tenant.businessType !== "restaurant") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "restaurant")) {
     return errorResponse("Restaurant module is only available for restaurant businesses", 403)
   }
 
@@ -62,7 +63,7 @@ const inventorySchema = z.object({
 export async function POST(req: NextRequest) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
-  if (ctx.tenant.businessType !== "restaurant") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "restaurant")) {
     return errorResponse("Restaurant module is only available for restaurant businesses", 403)
   }
 

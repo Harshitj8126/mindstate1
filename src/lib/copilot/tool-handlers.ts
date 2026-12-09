@@ -672,6 +672,170 @@ registerToolHandler("service:coaching-erp/parent-otp-service.verifyOtp", async (
   }
 })
 
+// ─── Remaining Coaching ERP handlers (Phases 1–4) ─────────────────────────
+
+registerToolHandler("service:coaching-erp/exam-service.createExam", async (tenantId, args) => {
+  try {
+    const { createExam } = await import("../coaching-erp/exam-service")
+    const exam = await createExam(tenantId, args)
+    return { success: true, data: { examId: exam.id, status: exam.status, exam } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create exam" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/attempt-service.autoGradeAttempt", async (tenantId, args) => {
+  try {
+    const { autoGradeAttempt } = await import("../coaching-erp/attempt-service")
+    const result = await autoGradeAttempt(tenantId, args.attemptId)
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to auto-grade attempt" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/report-card-service.generateReportCard", async (tenantId, args) => {
+  try {
+    const { generateReportCard } = await import("../coaching-erp/report-card-service")
+    const reportCard = await generateReportCard(tenantId, args)
+    return { success: true, data: { reportCardId: reportCard.id, status: reportCard.status, totalMarks: reportCard.totalMarks, percentage: reportCard.percentage, classRank: reportCard.classRank, reportCard } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to generate report card" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/leaderboard-service.broadcastTopThree", async (tenantId, args) => {
+  try {
+    const { broadcastTopThree } = await import("../coaching-erp/leaderboard-service")
+    const result = await broadcastTopThree(tenantId, args.batchId, args.examId)
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to publish leaderboard" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/attendance-service.markAttendance", async (tenantId, args) => {
+  try {
+    const { markAttendance } = await import("../coaching-erp/attendance-service")
+    const attendance = await markAttendance(tenantId, args)
+    return { success: true, data: { attendanceId: attendance.id, status: attendance.status, attendance } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to mark attendance" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/timetable-service.createTimetable", async (tenantId, args) => {
+  try {
+    const { createTimetable } = await import("../coaching-erp/timetable-service")
+    const timetable = await createTimetable(tenantId, args)
+    return { success: true, data: { timetableId: timetable.id, timetable } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create timetable" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/substitution-service.createSubstitution", async (tenantId, args) => {
+  try {
+    const { createSubstitution } = await import("../coaching-erp/substitution-service")
+    const substitution = await createSubstitution(tenantId, args)
+    return { success: true, data: { substitutionId: substitution.id, substitution } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create substitution" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/payroll-service.generatePayroll", async (tenantId, args) => {
+  try {
+    const { generatePayroll } = await import("../coaching-erp/payroll-service")
+    const result = await generatePayroll(tenantId, args.payPeriod)
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to generate payroll" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/whatsapp-flows.sendFeeReminder", async (tenantId, args) => {
+  try {
+    const { sendFeeReminder } = await import("../coaching-erp/whatsapp-flows")
+    const result = await sendFeeReminder(tenantId, args.feeId, args.stage || "T-0")
+    return { success: result.success !== false, data: result, error: result.error }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to send fee reminder" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/ai-paper-service.generateExamPaper", async (tenantId, args) => {
+  try {
+    const { generateExamPaper } = await import("../coaching-erp/ai-paper-service")
+    const result = await generateExamPaper(tenantId, args)
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to generate AI exam paper" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/ai-analysis-service.generatePerExamAnalysis", async (tenantId, args) => {
+  try {
+    const aiAnalysis = await import("../coaching-erp/ai-analysis-service")
+    const result = args.examId
+      ? await aiAnalysis.generatePerExamAnalysis(tenantId, { studentId: args.studentId, examId: args.examId })
+      : await aiAnalysis.generateWeeklyAnalysis(tenantId, { studentId: args.studentId, weekStart: args.weekStart })
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to analyze student performance" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/ai-doubt-service.generateAiAnswer", async (tenantId, args) => {
+  try {
+    const { generateAiAnswer } = await import("../coaching-erp/ai-doubt-service")
+    const result = await generateAiAnswer(tenantId, args.doubtId)
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to answer doubt" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/ai-analysis-service.recommendDpps", async (tenantId, args) => {
+  try {
+    const { recommendDpps } = await import("../coaching-erp/ai-analysis-service")
+    const result = await recommendDpps(tenantId, args.analysisId)
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to recommend DPPs" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/ai-timetable-substitution-service.approveProposal", async (tenantId, args, ctx) => {
+  try {
+    const { proposeSubstitute, approveProposal } = await import("../coaching-erp/ai-timetable-substitution-service")
+    if (args.proposalId) {
+      const result = await approveProposal(tenantId, args.proposalId, ctx?.userId || "copilot")
+      return { success: true, data: result }
+    }
+    const proposed = await proposeSubstitute(tenantId, {
+      originalFacultyId: args.originalFacultyId,
+      leaveRequestId: args.leaveRequestId || null,
+      timetableSlotId: args.timetableSlotId || null,
+      date: args.date,
+    })
+    return { success: true, data: proposed }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to propose/approve faculty substitution" }
+  }
+})
+
+registerToolHandler("service:coaching-erp/ai-doubt-service.facultyReply", async (tenantId, args) => {
+  try {
+    const { facultyReply } = await import("../coaching-erp/ai-doubt-service")
+    const replyText = args.reply || `Doubt session scheduled for ${args.scheduledAt || "upcoming slot"} (${args.durationMinutes || 15} min).`
+    const updated = await facultyReply(tenantId, args.doubtId, replyText, args.facultyId)
+    return { success: true, data: { sessionId: updated.id, doubt: updated } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to book doubt session" }
+  }
+})
+
 // ═══════════════════════════════════════════════════════════════════════════
 // R1 Receptionist — Phase 4: salon.list_upcoming_appointments (audit gap #5)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1348,5 +1512,997 @@ registerToolHandler("service:browser/use", async (_tenantId, args) => {
       data: null,
       error: `Browser service unavailable: ${err?.message || "fetch failed"}. Run 'bun run dev' in mini-services/copilot-browser/ and 'npx playwright install chromium' to enable browser-use.`,
     }
+  }
+})
+
+// ═══════════════════════════════════════════════════════════════════════════
+// R4 INVENTORY & SUPPLY CHAIN (11 tools) — wired to real r4-inventory + kirana libs
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function getTenantBusinessType(tenantId: string): Promise<string> {
+  const tenant = await db.tenant.findUnique({ where: { id: tenantId }, select: { businessType: true } })
+  return tenant?.businessType || "retail"
+}
+
+registerToolHandler("service:r4/list_low_stock", async (tenantId, args) => {
+  try {
+    const { getStockLevels } = await import("../r4-inventory/vertical-dispatchers")
+    const bt = args?.businessType || (await getTenantBusinessType(tenantId))
+    const items = await getStockLevels(tenantId, bt)
+    const thresholdOverride = typeof args?.threshold === "number" ? args.threshold : undefined
+    const lowStock = items.filter((item) => {
+      const limit = thresholdOverride ?? Math.max(item.reorderLevel || 0, 5)
+      return item.currentStock <= limit
+    })
+    return { success: true, data: { businessType: bt, items: lowStock.slice(0, args?.limit || 50), totalLowStock: lowStock.length, totalScanned: items.length } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to list low stock items" }
+  }
+})
+
+registerToolHandler("service:r4/list_expiring", async (tenantId, args) => {
+  try {
+    const { getExpiringItems } = await import("../r4-inventory/vertical-dispatchers")
+    const bt = args?.businessType || (await getTenantBusinessType(tenantId))
+    const days = typeof args?.withinDays === "number" ? args.withinDays : 30
+    const items = await getExpiringItems(tenantId, bt, days)
+    return { success: true, data: { businessType: bt, withinDays: days, items: items.slice(0, args?.limit || 50), total: items.length } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to list expiring items" }
+  }
+})
+
+registerToolHandler("service:r4/list_slow_moving", async (tenantId, args) => {
+  try {
+    const { getSlowMovingItems } = await import("../r4-inventory/vertical-dispatchers")
+    const bt = args?.businessType || (await getTenantBusinessType(tenantId))
+    const days = typeof args?.noSaleDays === "number" ? args.noSaleDays : 30
+    const items = await getSlowMovingItems(tenantId, bt, days)
+    return { success: true, data: { businessType: bt, noSaleDays: days, items: items.slice(0, args?.limit || 50), total: items.length } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to list slow-moving items" }
+  }
+})
+
+registerToolHandler("service:r4/create_reorder_proposal", async (tenantId, args) => {
+  try {
+    const { generateProposal } = await import("../r4-inventory/proposal-generator")
+    const product = await db.inventoryItem.findFirst({ where: { id: args.productId, tenantId } })
+    const productName = args.productName || product?.name || "Product"
+    const currentStock = typeof args.currentStock === "number" ? args.currentStock : (product?.quantityInStock ?? 0)
+    const suggestedQty = args.suggestedQty || Math.max((product?.reorderLevel || 10) * 2 - currentStock, 10)
+    const unitCost = args.unitCost ?? product?.costPrice ?? 0
+    const proposalId = await generateProposal(tenantId, {
+      type: args.opportunityType || "low_stock",
+      severity: args.severity || "high",
+      actionType: "reorder",
+      priority: args.priority || "high",
+      actionData: {
+        source: "r4_inventory",
+        opportunityType: args.opportunityType || "low_stock",
+        productId: args.productId,
+        productName,
+        currentStock,
+        suggestedQty,
+        unitCost,
+        supplierId: args.supplierId || product?.supplierId || null,
+        supplierName: args.supplierName || null,
+        estimatedCost: suggestedQty * unitCost,
+      },
+      factSummary: args.reason || `Reorder ${suggestedQty} units of ${productName} (stock: ${currentStock})`,
+    } as any)
+    return { success: true, data: { proposalId, deduplicated: proposalId === null, productName, suggestedQty } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create reorder proposal" }
+  }
+})
+
+registerToolHandler("service:r4/create_purchase_order", async (tenantId, args) => {
+  try {
+    const { createPurchaseOrderMulti } = await import("../r4-inventory/po-creator")
+    const bt = args?.businessType || (await getTenantBusinessType(tenantId))
+    const result = await createPurchaseOrderMulti(tenantId, bt, args.items || [], args.supplierId || null, {
+      leadTimeDays: args.leadTimeDays,
+      branchId: args.branchId,
+      notes: args.notes,
+      createdBy: "copilot",
+    })
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create purchase order" }
+  }
+})
+
+registerToolHandler("service:r4/send_purchase_order", async (tenantId, args) => {
+  try {
+    const po = await db.purchaseOrder.findFirst({ where: { id: args.poId, tenantId } })
+    if (!po) return { success: false, data: null, error: "Purchase order not found" }
+    const updated = await db.purchaseOrder.update({
+      where: { id: po.id },
+      data: { status: "sent" },
+    })
+    return { success: true, data: { poId: updated.id, poNumber: updated.poNumber, status: updated.status } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to send purchase order" }
+  }
+})
+
+registerToolHandler("service:r4/create_grn", async (tenantId, args) => {
+  try {
+    const { createGoodsReceivedNoteMulti } = await import("../r4-inventory/grn-creator")
+    const bt = args?.businessType || (await getTenantBusinessType(tenantId))
+    const result = await createGoodsReceivedNoteMulti(tenantId, bt, args.poId || null, args.items || [], {
+      supplierId: args.supplierId || null,
+      branchId: args.branchId,
+      notes: args.notes,
+      createdBy: "copilot",
+      invoiceNumber: args.invoiceNumber,
+    })
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create GRN" }
+  }
+})
+
+registerToolHandler("service:r4/list_suppliers", async (tenantId, args) => {
+  try {
+    const { getSuppliers: getR4Suppliers } = await import("../r4-inventory/vertical-dispatchers")
+    const bt = args?.businessType || (await getTenantBusinessType(tenantId))
+    const suppliers = await getR4Suppliers(tenantId, bt)
+    return { success: true, data: { businessType: bt, suppliers, total: suppliers.length } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to list suppliers" }
+  }
+})
+
+registerToolHandler("service:r4/create_supplier", async (tenantId, args) => {
+  try {
+    const { createSupplier } = await import("../kirana-supplier")
+    const supplier = await createSupplier(tenantId, {
+      businessName: args.businessName,
+      contactPersonName: args.contactPersonName,
+      phone: args.phone,
+      email: args.email,
+      gstin: args.gstin,
+      address: args.address,
+      category: args.category,
+      creditPeriod: args.creditPeriod,
+      notes: args.notes,
+    })
+    return { success: true, data: { supplier } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create supplier" }
+  }
+})
+
+registerToolHandler("service:r4/adjust_stock", async (tenantId, args, ctx) => {
+  try {
+    const { adjustStock } = await import("../kirana-inventory")
+    const result = await adjustStock(
+      tenantId,
+      args.productId,
+      args.delta,
+      args.type || "ADJUSTMENT",
+      args.reason || "Copilot stock adjustment",
+      ctx?.userId || "copilot"
+    )
+    return { success: true, data: result }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to adjust stock" }
+  }
+})
+
+registerToolHandler("service:r4/forecast_demand", async (tenantId, args) => {
+  try {
+    const { forecastDemand, forecastDemandForAllProducts } = await import("../r4-inventory/demand-forecaster")
+    const bt = args?.businessType || (await getTenantBusinessType(tenantId))
+    const horizon = (args?.horizonDays === 14 || args?.horizonDays === 30 ? args.horizonDays : 7) as 7 | 14 | 30
+    if (args?.productId) {
+      const forecast = await forecastDemand(tenantId, args.productId, args.productType || bt, horizon)
+      return { success: true, data: { forecast } }
+    }
+    const summary = await forecastDemandForAllProducts(tenantId, horizon)
+    return { success: true, data: { horizonDays: horizon, summary } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to forecast demand" }
+  }
+})
+
+// ─── Phase 4: Business OS Domain & Cross-Vertical Intelligence Tools ─────────
+
+registerToolHandler("service:os/list_warehouses", async (tenantId, args) => {
+  try {
+    const lowStockOnly = Boolean(args?.lowStockOnly)
+    const [warehouses, stocks, transfers] = await Promise.all([
+      db.warehouse.findMany({ where: { tenantId, isActive: true }, orderBy: [{ isDefault: "desc" }, { name: "asc" }] }),
+      db.warehouseStock.findMany({
+        where: { tenantId },
+        include: { warehouse: { select: { name: true, city: true } } },
+        take: 200,
+      }),
+      db.stockTransfer.findMany({
+        where: { tenantId },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+    ])
+    const filteredStocks = lowStockOnly ? stocks.filter((s) => s.quantity <= s.reorderPoint) : stocks
+    const totalValuation = stocks.reduce((sum, s) => sum + s.quantity * s.unitCost, 0)
+    return {
+      success: true,
+      data: {
+        warehouseCount: warehouses.length,
+        warehouses,
+        stocks: filteredStocks.slice(0, 50),
+        lowStockCount: stocks.filter((s) => s.quantity <= s.reorderPoint).length,
+        pendingTransfers: transfers.filter((t) => t.status !== "received" && t.status !== "cancelled"),
+        totalValuationInr: Math.round(totalValuation),
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to load warehouse overview" }
+  }
+})
+
+registerToolHandler("service:os/create_transfer", async (tenantId, args) => {
+  try {
+    const fromWarehouseId = String(args?.fromWarehouseId || "").trim()
+    const toWarehouseId = String(args?.toWarehouseId || "").trim()
+    const itemName = String(args?.itemName || "").trim()
+    const quantity = Number(args?.quantity || 0)
+    if (!fromWarehouseId || !toWarehouseId || !itemName || quantity <= 0) {
+      return { success: false, data: null, error: "fromWarehouseId, toWarehouseId, itemName, and positive quantity are required" }
+    }
+    const [fromWh, toWh] = await Promise.all([
+      db.warehouse.findFirst({ where: { id: fromWarehouseId, tenantId } }),
+      db.warehouse.findFirst({ where: { id: toWarehouseId, tenantId } }),
+    ])
+    if (!fromWh || !toWh) {
+      return { success: false, data: null, error: "Source or destination warehouse not found for this organization" }
+    }
+    const count = await db.stockTransfer.count({ where: { tenantId } })
+    const transferNumber = `TRF-${new Date().getFullYear()}-${String(count + 1).padStart(4, "0")}`
+    const transfer = await db.stockTransfer.create({
+      data: {
+        tenantId,
+        transferNumber,
+        fromWarehouseId,
+        toWarehouseId,
+        itemId: args?.itemId || null,
+        itemName,
+        quantity,
+        status: "requested",
+        notes: args?.notes || "Created by Central AI Copilot",
+      },
+    })
+    return { success: true, data: { transfer } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create stock transfer" }
+  }
+})
+
+registerToolHandler("service:os/manufacturing_status", async (tenantId) => {
+  try {
+    const now = new Date()
+    const [boms, workOrders, machines, maintenanceLogs, qualityChecks] = await Promise.all([
+      db.msmeBom.findMany({ where: { tenantId, isActive: true }, take: 50 }),
+      db.msmeWorkOrder.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" }, take: 50 }),
+      db.manufacturingMachine.findMany({ where: { tenantId }, take: 50 }),
+      db.machineMaintenanceLog.findMany({ where: { tenantId, status: { in: ["scheduled", "in_progress"] } }, take: 30 }),
+      db.workOrderQualityCheck.findMany({ where: { tenantId }, orderBy: { checkedAt: "desc" }, take: 30 }),
+    ])
+    const delayedWorkOrders = workOrders.filter(
+      (wo) => wo.status !== "completed" && wo.status !== "cancelled" && wo.dueDate && wo.dueDate < now
+    )
+    const qcFailedCount = qualityChecks.filter((q) => q.result === "failed").length
+    return {
+      success: true,
+      data: {
+        bomCount: boms.length,
+        activeWorkOrders: workOrders.filter((w) => w.status === "open" || w.status === "in_progress"),
+        delayedWorkOrders,
+        machinesDown: machines.filter((m) => m.status === "down" || m.status === "maintenance"),
+        pendingMaintenance: maintenanceLogs,
+        qcTotal: qualityChecks.length,
+        qcFailedCount,
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to get manufacturing status" }
+  }
+})
+
+registerToolHandler("service:os/list_stale_deals", async (tenantId, args) => {
+  try {
+    const staleDays = Math.max(1, Number(args?.days ?? 7))
+    const cutoff = new Date(Date.now() - staleDays * 86_400_000)
+    const deals = await db.salesDeal.findMany({
+      where: { tenantId, stage: { notIn: ["won", "lost"] } },
+      orderBy: { valueInr: "desc" },
+      take: 100,
+    })
+    const staleDeals = deals.filter((d) => {
+      const refDate = d.lastContactedAt || d.createdAt
+      return refDate < cutoff
+    })
+    const totalPipelineInr = deals.reduce((s, d) => s + d.valueInr, 0)
+    const weightedForecastInr = deals.reduce((s, d) => s + d.valueInr * (d.probability / 100), 0)
+    return {
+      success: true,
+      data: {
+        staleDaysThreshold: staleDays,
+        staleDeals,
+        staleCount: staleDeals.length,
+        openDealsCount: deals.length,
+        totalPipelineInr: Math.round(totalPipelineInr),
+        weightedForecastInr: Math.round(weightedForecastInr),
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to analyze CRM pipeline" }
+  }
+})
+
+registerToolHandler("service:os/create_deal", async (tenantId, args) => {
+  try {
+    const title = String(args?.title || "").trim()
+    const customerName = String(args?.customerName || "").trim()
+    if (!title || !customerName) {
+      return { success: false, data: null, error: "title and customerName are required" }
+    }
+    const deal = await db.salesDeal.create({
+      data: {
+        tenantId,
+        title,
+        customerName,
+        customerPhone: args?.customerPhone || null,
+        customerEmail: args?.customerEmail || null,
+        stage: args?.stage || "qualified",
+        valueInr: Number(args?.valueInr || 0),
+        probability: Number(args?.probability ?? 40),
+        lastContactedAt: new Date(),
+        notes: args?.notes || "Created by Central AI Copilot",
+      },
+    })
+    return { success: true, data: { deal } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create CRM deal" }
+  }
+})
+
+registerToolHandler("service:os/finance_summary", async (tenantId, args) => {
+  try {
+    const now = new Date()
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+
+    const [invoices, orderEvents, bills, expenses, budgets, bankAccounts] = await Promise.all([
+      db.universalInvoice.findMany({ where: { tenantId, status: { not: "cancelled" } }, take: 500 }),
+      db.orderEvent.findMany({ where: { tenantId, status: { not: "cancelled" } }, take: 500 }),
+      db.bill.findMany({ where: { tenantId }, take: 300 }),
+      db.expense.findMany({ where: { tenantId, status: { not: "cancelled" } }, take: 300 }),
+      db.financeBudget.findMany({ where: { tenantId }, take: 50 }),
+      db.bankAccount.findMany({ where: { tenantId, status: "active" }, take: 20 }),
+    ])
+
+    const revThisMonth =
+      invoices.filter((i) => i.createdAt >= thisMonthStart).reduce((s, i) => s + i.grandTotal, 0) +
+      orderEvents.filter((o) => o.createdAt >= thisMonthStart).reduce((s, o) => s + o.totalAmount, 0)
+    const revLastMonth =
+      invoices
+        .filter((i) => i.createdAt >= prevMonthStart && i.createdAt < thisMonthStart)
+        .reduce((s, i) => s + i.grandTotal, 0) +
+      orderEvents
+        .filter((o) => o.createdAt >= prevMonthStart && o.createdAt < thisMonthStart)
+        .reduce((s, o) => s + o.totalAmount, 0)
+
+    const totalRevenue =
+      invoices.reduce((s, i) => s + i.grandTotal, 0) + orderEvents.reduce((s, o) => s + o.totalAmount, 0)
+    const totalExpenses =
+      expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.totalAmount, 0)
+    const accountsReceivable = invoices.reduce((s, i) => s + Math.max(0, i.balanceDue), 0)
+    const accountsPayable = bills.reduce((s, b) => s + Math.max(0, b.totalAmount - b.paidAmount), 0)
+    const cashBalance = bankAccounts.reduce((s, a) => s + a.currentBalance, 0)
+
+    return {
+      success: true,
+      data: {
+        period: args?.period || "current",
+        thisMonthRevenueInr: Math.round(revThisMonth),
+        lastMonthRevenueInr: Math.round(revLastMonth),
+        momChangePct:
+          revLastMonth > 0 ? Math.round(((revThisMonth - revLastMonth) / revLastMonth) * 1000) / 10 : null,
+        totalRevenueInr: Math.round(totalRevenue),
+        totalExpensesInr: Math.round(totalExpenses),
+        netProfitInr: Math.round(totalRevenue - totalExpenses),
+        accountsReceivableInr: Math.round(accountsReceivable),
+        accountsPayableInr: Math.round(accountsPayable),
+        totalCashAndBankInr: Math.round(cashBalance),
+        budgets,
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to generate finance summary" }
+  }
+})
+
+registerToolHandler("service:os/hr_status", async (tenantId) => {
+  try {
+    const today = new Date().toISOString().slice(0, 10)
+    const [employees, attendancesToday, pendingLeaves] = await Promise.all([
+      db.employeeRecord.findMany({ where: { tenantId, status: { not: "inactive" } }, take: 200 }),
+      db.employeeAttendance.findMany({ where: { tenantId, date: today } }),
+      db.employeeLeaveRequest.findMany({
+        where: { tenantId, status: "pending" },
+        include: { employee: { select: { name: true, department: true, designation: true } } },
+        orderBy: { createdAt: "desc" },
+      }),
+    ])
+    const presentCount = attendancesToday.filter((a) => a.status === "present" || a.status === "late").length
+    const monthlyPayrollInr = employees.reduce((s, e) => s + e.monthlySalary, 0)
+    return {
+      success: true,
+      data: {
+        totalActiveEmployees: employees.length,
+        attendanceDate: today,
+        presentCount,
+        absentOrUnmarkedCount: Math.max(0, employees.length - presentCount),
+        pendingLeaveCount: pendingLeaves.length,
+        pendingLeaves,
+        monthlyPayrollInr: Math.round(monthlyPayrollInr),
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to get HR status" }
+  }
+})
+
+registerToolHandler("service:os/approve_leave", async (tenantId, args, ctx) => {
+  try {
+    const leaveId = String(args?.leaveId || "").trim()
+    const status = args?.decision === "rejected" ? "rejected" : "approved"
+    if (!leaveId) return { success: false, data: null, error: "leaveId is required" }
+    const existing = await db.employeeLeaveRequest.findFirst({ where: { id: leaveId, tenantId } })
+    if (!existing) return { success: false, data: null, error: "Leave request not found" }
+    const updated = await db.employeeLeaveRequest.update({
+      where: { id: existing.id },
+      data: { status, reviewedBy: ctx?.userId || "copilot", reviewedAt: new Date() },
+    })
+    return { success: true, data: { leaveRequest: updated } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to update leave request" }
+  }
+})
+
+registerToolHandler("service:os/projects_sla_status", async (tenantId) => {
+  try {
+    const now = new Date()
+    const [projects, tickets, slaPolicies] = await Promise.all([
+      db.orgProject.findMany({
+        where: { tenantId },
+        include: { milestones: true },
+        orderBy: { createdAt: "desc" },
+        take: 40,
+      }),
+      db.ticket.findMany({
+        where: { tenantId, status: { in: ["open", "in_progress"] } },
+        orderBy: { openedAt: "asc" },
+        take: 50,
+      }),
+      db.supportSlaPolicy.findMany({ where: { tenantId, isActive: true } }),
+    ])
+    const slaMap = new Map(slaPolicies.map((p) => [p.priority, p]))
+    const breachedTickets = tickets.filter((t) => {
+      const policy = slaMap.get(t.priority)
+      const limitMins = policy?.resolutionMinutes || (t.priority === "urgent" ? 120 : 480)
+      return (now.getTime() - t.openedAt.getTime()) / 60000 > limitMins
+    })
+    return {
+      success: true,
+      data: {
+        projectsCount: projects.length,
+        projects: projects.slice(0, 20),
+        openTicketsCount: tickets.length,
+        breachedTicketsCount: breachedTickets.length,
+        breachedTickets,
+        slaPolicies,
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to check projects and SLAs" }
+  }
+})
+
+registerToolHandler("service:os/create_project", async (tenantId, args) => {
+  try {
+    const title = String(args?.title || "").trim()
+    if (!title) return { success: false, data: null, error: "title is required" }
+    const project = await db.orgProject.create({
+      data: {
+        tenantId,
+        title,
+        department: args?.department || "operations",
+        ownerName: args?.ownerName || "Owner",
+        budgetInr: Number(args?.budgetInr || 0),
+        description: args?.description || null,
+        milestones: args?.initialMilestone
+          ? {
+              create: {
+                tenantId,
+                title: String(args.initialMilestone),
+                status: "pending",
+              },
+            }
+          : undefined,
+      },
+      include: { milestones: true },
+    })
+    return { success: true, data: { project } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to create project" }
+  }
+})
+
+// ── Cross-Vertical Intelligence Tools (8 Required Bridges) ─────────────────
+
+registerToolHandler("service:intelligence/sales_inventory", async (tenantId) => {
+  try {
+    const since = new Date(Date.now() - 30 * 86_400_000)
+    const [orders, invItems, whStocks] = await Promise.all([
+      db.orderEvent.findMany({ where: { tenantId, createdAt: { gte: since }, status: { not: "cancelled" } }, take: 300 }),
+      db.inventoryItem.findMany({ where: { tenantId }, take: 300 }),
+      db.warehouseStock.findMany({ where: { tenantId }, include: { warehouse: { select: { name: true } } }, take: 300 }),
+    ])
+
+    const demandByName = new Map<string, number>()
+    for (const ord of orders) {
+      try {
+        const items = JSON.parse(ord.items || "[]")
+        if (Array.isArray(items)) {
+          for (const it of items) {
+            const key = String(it.name || it.itemName || "").toLowerCase().trim()
+            if (key) demandByName.set(key, (demandByName.get(key) || 0) + Number(it.qty || it.quantity || 1))
+          }
+        }
+      } catch {}
+    }
+
+    const lowInv = invItems
+      .filter((i) => i.quantityInStock <= i.lowStockThreshold)
+      .map((i) => ({
+        name: i.name,
+        source: "catalog",
+        currentStock: i.quantityInStock,
+        reorderPoint: i.lowStockThreshold,
+        unitsSoldLast30d: demandByName.get(i.name.toLowerCase().trim()) || 0,
+      }))
+    const lowWh = whStocks
+      .filter((s) => s.quantity <= s.reorderPoint)
+      .map((s) => ({
+        name: s.itemName,
+        source: `warehouse:${s.warehouse?.name || s.warehouseId}`,
+        currentStock: s.quantity,
+        reorderPoint: s.reorderPoint,
+        unitsSoldLast30d: demandByName.get(s.itemName.toLowerCase().trim()) || 0,
+      }))
+
+    const highDemandAtRisk = [...lowInv, ...lowWh].sort((a, b) => b.unitsSoldLast30d - a.unitsSoldLast30d)
+    return {
+      success: true,
+      data: {
+        ordersAnalyzed30d: orders.length,
+        atRiskProductsCount: highDemandAtRisk.length,
+        atRiskProducts: highDemandAtRisk.slice(0, 20),
+        topSellingProducts: Array.from(demandByName.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 10)
+          .map(([name, units]) => ({ name, unitsSold30d: units })),
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Sales-Inventory intelligence failed" }
+  }
+})
+
+registerToolHandler("service:intelligence/marketing_roi", async (tenantId) => {
+  try {
+    const [perfRows, campaigns, revenueAgg] = await Promise.all([
+      db.r5CampaignPerformance.findMany({ where: { tenantId }, orderBy: { revenueAttributed: "desc" }, take: 50 }),
+      db.campaignSequence.findMany({ where: { tenantId }, take: 50 }),
+      db.orderEvent.aggregate({ where: { tenantId, status: { not: "cancelled" } }, _sum: { totalAmount: true }, _count: true }),
+    ])
+    const seqMap = new Map(campaigns.map((c) => [c.id, c.name]))
+    const ranked = perfRows.map((p) => {
+      const estimatedCostInr = Math.max(1, p.sentCount * 0.5)
+      const roiPct = Math.round(((p.revenueAttributed - estimatedCostInr) / estimatedCostInr) * 100)
+      return {
+        campaignName: (p.campaignSequenceId && seqMap.get(p.campaignSequenceId)) || p.broadcastId || p.id,
+        sentCount: p.sentCount,
+        replyCount: p.replyCount,
+        conversionCount: p.conversionCount,
+        revenueAttributedInr: Math.round(p.revenueAttributed),
+        estimatedCostInr: Math.round(estimatedCostInr),
+        roiPct,
+      }
+    })
+    return {
+      success: true,
+      data: {
+        totalAttributedRevenueInr: Math.round(perfRows.reduce((s, p) => s + p.revenueAttributed, 0)),
+        totalConversions: perfRows.reduce((s, p) => s + p.conversionCount, 0),
+        orgOrdersCount: revenueAgg._count,
+        orgRevenueInr: Math.round(revenueAgg._sum.totalAmount || 0),
+        campaigns: ranked,
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Marketing ROI analysis failed" }
+  }
+})
+
+registerToolHandler("service:intelligence/finance_ops", async (tenantId) => {
+  try {
+    const [invoices, orders, expenses, bills, maintLogs, budgets] = await Promise.all([
+      db.universalInvoice.aggregate({ where: { tenantId, status: { not: "cancelled" } }, _sum: { grandTotal: true } }),
+      db.orderEvent.aggregate({ where: { tenantId, status: { not: "cancelled" } }, _sum: { totalAmount: true } }),
+      db.expense.aggregate({ where: { tenantId, status: { not: "cancelled" } }, _sum: { amount: true } }),
+      db.bill.aggregate({ where: { tenantId }, _sum: { totalAmount: true } }),
+      db.machineMaintenanceLog.aggregate({ where: { tenantId }, _sum: { costInr: true } }),
+      db.financeBudget.findMany({ where: { tenantId }, take: 30 }),
+    ])
+    const grossRevenue = (invoices._sum.grandTotal || 0) + (orders._sum.totalAmount || 0)
+    const directExpenses = expenses._sum.amount || 0
+    const supplierBills = bills._sum.totalAmount || 0
+    const equipmentMaint = maintLogs._sum.costInr || 0
+    const totalOpsCost = directExpenses + supplierBills + equipmentMaint
+    const netProfit = grossRevenue - totalOpsCost
+    return {
+      success: true,
+      data: {
+        grossRevenueInr: Math.round(grossRevenue),
+        directExpensesInr: Math.round(directExpenses),
+        supplierBillsInr: Math.round(supplierBills),
+        maintenanceCostInr: Math.round(equipmentMaint),
+        totalOpsCostInr: Math.round(totalOpsCost),
+        netOperatingProfitInr: Math.round(netProfit),
+        operatingMarginPct: grossRevenue > 0 ? Math.round((netProfit / grossRevenue) * 1000) / 10 : 0,
+        overBudgetDepartments: budgets.filter((b) => b.spentInr > b.allocatedInr),
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Finance-Ops analysis failed" }
+  }
+})
+
+registerToolHandler("service:intelligence/hr_ops", async (tenantId) => {
+  try {
+    const today = new Date().toISOString().slice(0, 10)
+    const [employees, attendanceToday, leaves, activeWorkOrders, openServiceJobs, todayAppts] = await Promise.all([
+      db.employeeRecord.findMany({ where: { tenantId, status: "active" } }),
+      db.employeeAttendance.findMany({ where: { tenantId, date: today } }),
+      db.employeeLeaveRequest.findMany({ where: { tenantId, status: { in: ["pending", "approved"] } } }),
+      db.msmeWorkOrder.count({ where: { tenantId, status: { in: ["open", "in_progress"] } } }),
+      db.serviceJob.count({ where: { tenantId, status: { notIn: ["completed", "cancelled"] } } }),
+      db.salonAppointment.count({ where: { tenantId, status: { in: ["confirmed", "pending"] } } }),
+    ])
+    const presentCount = attendanceToday.filter((a) => a.status === "present" || a.status === "late").length
+    const activeOperationalLoad = activeWorkOrders + openServiceJobs + todayAppts
+    const coverageRatio = activeOperationalLoad > 0 ? Math.round((Math.max(presentCount, employees.length) / activeOperationalLoad) * 100) / 100 : null
+    return {
+      success: true,
+      data: {
+        activeHeadcount: employees.length,
+        checkedInToday: presentCount,
+        pendingLeaves: leaves.filter((l) => l.status === "pending").length,
+        approvedUpcomingLeaves: leaves.filter((l) => l.status === "approved").length,
+        operationalLoad: {
+          workOrders: activeWorkOrders,
+          serviceJobs: openServiceJobs,
+          salonAppointments: todayAppts,
+        },
+        staffPerActiveJobRatio: coverageRatio,
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "HR-Ops analysis failed" }
+  }
+})
+
+registerToolHandler("service:intelligence/restaurant_inventory", async (tenantId) => {
+  try {
+    const [ingredients, activeKots, recentOrders] = await Promise.all([
+      db.restInventory.findMany({ where: { tenantId }, take: 200 }),
+      db.restKdsTicket.findMany({ where: { tenantId, status: { in: ["new", "cooking"] } }, take: 50 }),
+      db.restOrder.findMany({ where: { tenantId }, orderBy: { createdAt: "desc" }, take: 50 }),
+    ])
+    const lowIngredients = ingredients.filter((i) => i.currentStock <= i.reorderPoint)
+    const suggestedPurchasePlan = lowIngredients.map((i) => ({
+      ingredientId: i.id,
+      name: i.name,
+      currentStock: `${i.currentStock} ${i.unitOfMeasure}`,
+      reorderPoint: `${i.reorderPoint} ${i.unitOfMeasure}`,
+      recommendedOrderQty: `${i.reorderQty} ${i.unitOfMeasure}`,
+    }))
+    return {
+      success: true,
+      data: {
+        totalIngredients: ingredients.length,
+        shortageCount: lowIngredients.length,
+        activeKotsCount: activeKots.length,
+        recentOrdersCount: recentOrders.length,
+        shortagesAndReorderPlan: suggestedPurchasePlan,
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Restaurant-Inventory intelligence failed" }
+  }
+})
+
+registerToolHandler("service:intelligence/crm_support", async (tenantId) => {
+  try {
+    const [openDeals, openTickets] = await Promise.all([
+      db.salesDeal.findMany({ where: { tenantId, stage: { notIn: ["won", "lost"] } }, take: 100 }),
+      db.ticket.findMany({
+        where: { tenantId, status: { in: ["open", "in_progress"] } },
+        include: { contact: { select: { name: true, phone: true } } },
+        take: 100,
+      }),
+    ])
+    const atRiskAccounts: any[] = []
+    for (const deal of openDeals) {
+      const matchingTickets = openTickets.filter((t) => {
+        const contactName = t.contact?.name?.toLowerCase() || ""
+        const contactPhone = t.contact?.phone || ""
+        return (
+          (deal.customerPhone && contactPhone && contactPhone === deal.customerPhone) ||
+          (deal.customerName && contactName && contactName.includes(deal.customerName.toLowerCase())) ||
+          t.title.toLowerCase().includes(deal.customerName.toLowerCase())
+        )
+      })
+      if (matchingTickets.length > 0) {
+        atRiskAccounts.push({
+          dealId: deal.id,
+          dealTitle: deal.title,
+          dealValueInr: deal.valueInr,
+          customerName: deal.customerName,
+          openTicketsCount: matchingTickets.length,
+          ticketNumbers: matchingTickets.map((t) => t.ticketNumber),
+        })
+      }
+    }
+    return {
+      success: true,
+      data: {
+        openDealsCount: openDeals.length,
+        openTicketsCount: openTickets.length,
+        dealsWithOpenSupportComplaints: atRiskAccounts,
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "CRM-Support intelligence failed" }
+  }
+})
+
+registerToolHandler("service:intelligence/manufacturing_procurement", async (tenantId) => {
+  try {
+    const [workOrders, boms, invItems, openPOs] = await Promise.all([
+      db.msmeWorkOrder.findMany({ where: { tenantId, status: { in: ["open", "in_progress"] } }, take: 100 }),
+      db.msmeBom.findMany({ where: { tenantId, isActive: true }, take: 100 }),
+      db.inventoryItem.findMany({ where: { tenantId }, take: 500 }),
+      db.purchaseOrder.findMany({ where: { tenantId, status: { in: ["draft", "sent", "partially_received"] } }, take: 50 }),
+    ])
+    const bomMap = new Map(boms.map((b) => [b.id, b]))
+    const invMap = new Map(invItems.map((i) => [i.id, i]))
+    const requiredByItem = new Map<string, number>()
+
+    for (const wo of workOrders) {
+      const bom = bomMap.get(wo.bomId)
+      if (!bom) continue
+      const remaining = Math.max(0, wo.plannedQty - wo.completedQty)
+      try {
+        const comps = JSON.parse(bom.componentsJson || "[]")
+        if (Array.isArray(comps)) {
+          for (const c of comps) {
+            if (c.itemId) {
+              requiredByItem.set(c.itemId, (requiredByItem.get(c.itemId) || 0) + Number(c.qty || 0) * remaining)
+            }
+          }
+        }
+      } catch {}
+    }
+
+    const shortages: any[] = []
+    for (const [itemId, reqQty] of requiredByItem.entries()) {
+      const inv = invMap.get(itemId)
+      const avail = inv?.quantityInStock || 0
+      if (avail < reqQty) {
+        shortages.push({
+          itemId,
+          itemName: inv?.name || itemId,
+          requiredForWorkOrders: reqQty,
+          availableInStock: avail,
+          shortfall: Number((reqQty - avail).toFixed(2)),
+        })
+      }
+    }
+
+    return {
+      success: true,
+      data: {
+        activeWorkOrdersCount: workOrders.length,
+        openPurchaseOrdersCount: openPOs.length,
+        materialShortagesCount: shortages.length,
+        materialShortages: shortages,
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Manufacturing-Procurement analysis failed" }
+  }
+})
+
+registerToolHandler("service:intelligence/executive_briefing", async (tenantId) => {
+  try {
+    const todayStart = new Date()
+    todayStart.setHours(0, 0, 0, 0)
+    const [ordersToday, invoicesToday, pendingApprovals, openTickets, lowInv, delayedWos, staleDeals, pendingLeaves] =
+      await Promise.all([
+        db.orderEvent.aggregate({ where: { tenantId, createdAt: { gte: todayStart }, status: { not: "cancelled" } }, _sum: { totalAmount: true }, _count: true }),
+        db.universalInvoice.aggregate({ where: { tenantId, createdAt: { gte: todayStart }, status: { not: "cancelled" } }, _sum: { grandTotal: true }, _count: true }),
+        db.copilotPendingApproval.count({ where: { tenantId, status: "pending" } }),
+        db.ticket.count({ where: { tenantId, status: { in: ["open", "in_progress"] } } }),
+        db.inventoryItem.count({ where: { tenantId, quantityInStock: { lte: 5 } } }),
+        db.msmeWorkOrder.count({ where: { tenantId, status: { in: ["open", "in_progress"] }, dueDate: { lt: new Date() } } }),
+        db.salesDeal.count({ where: { tenantId, stage: { notIn: ["won", "lost"] }, lastContactedAt: { lt: new Date(Date.now() - 7 * 86_400_000) } } }),
+        db.employeeLeaveRequest.count({ where: { tenantId, status: "pending" } }),
+      ])
+
+    return {
+      success: true,
+      data: {
+        date: todayStart.toISOString().slice(0, 10),
+        todayOrdersCount: ordersToday._count,
+        todayRevenueInr: Math.round((ordersToday._sum.totalAmount || 0) + (invoicesToday._sum.grandTotal || 0)),
+        actionItems: {
+          pendingCopilotApprovals: pendingApprovals,
+          openSupportTickets: openTickets,
+          lowStockItems: lowInv,
+          delayedProductionOrders: delayedWos,
+          staleCrmDealsOver7d: staleDeals,
+          pendingHrLeaveRequests: pendingLeaves,
+        },
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Executive briefing failed" }
+  }
+})
+
+registerToolHandler("service:order/list", async (tenantId, args) => {
+  try {
+    const limit = Math.min(50, Math.max(1, Number(args?.limit || 20)))
+    const status = args?.status ? String(args.status) : undefined
+    const [orderEvents, marketplaceOrders] = await Promise.all([
+      db.orderEvent.findMany({
+        where: { tenantId, ...(status ? { status } : {}) },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      }),
+      db.marketplaceOrder.findMany({
+        where: { tenantId, ...(status ? { orderState: status } : {}) },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      }),
+    ])
+    return {
+      success: true,
+      data: {
+        orderEvents: orderEvents.map((o) => ({
+          id: o.id,
+          invoiceNumber: o.invoiceNumber,
+          customerName: o.customerName,
+          customerPhone: o.customerPhone,
+          totalAmount: o.totalAmount,
+          channel: o.channel,
+          status: o.status,
+          orderState: o.orderState,
+          paymentStatus: o.paymentStatus,
+          upiReference: o.upiReference,
+          createdAt: o.createdAt,
+        })),
+        marketplaceOrders: marketplaceOrders.map((m) => ({
+          id: m.id,
+          orderNumber: m.orderNumber,
+          orderState: m.orderState,
+          paymentStatus: m.paymentStatus,
+          fulfillmentStatus: m.fulfillmentStatus,
+          grandTotalInr: Math.round(m.grandTotalPaise / 100),
+          createdAt: m.createdAt,
+        })),
+      },
+    }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to list orders" }
+  }
+})
+
+registerToolHandler("service:order/update_status", async (tenantId, args) => {
+  try {
+    const orderId = String(args?.orderId || "").trim()
+    const status = String(args?.status || "").trim()
+    if (!orderId || !status) {
+      return { success: false, data: null, error: "orderId and status are required" }
+    }
+    const [oe, mo] = await Promise.all([
+      db.orderEvent.findFirst({ where: { tenantId, OR: [{ id: orderId }, { invoiceNumber: orderId }] } }),
+      db.marketplaceOrder.findFirst({ where: { tenantId, OR: [{ id: orderId }, { orderNumber: orderId }] } }),
+    ])
+    if (!oe && !mo) {
+      return { success: false, data: null, error: `Order '${orderId}' not found for this organization` }
+    }
+    let updated: any = null
+    if (oe) {
+      const normalizedOeStatus =
+        status === "packed" || status === "dispatched" || status === "completed" || status === "cancelled" || status === "refunded"
+          ? status
+          : "confirmed"
+      updated = await db.orderEvent.update({
+        where: { id: oe.id },
+        data: {
+          status: normalizedOeStatus,
+          orderState: args?.orderState || status,
+        },
+      })
+    }
+    if (mo) {
+      updated = await db.marketplaceOrder.update({
+        where: { id: mo.id },
+        data: {
+          orderState: status,
+          ...(args?.fulfillmentStatus ? { fulfillmentStatus: String(args.fulfillmentStatus) } : {}),
+        },
+      })
+    }
+    return { success: true, data: { order: updated, updatedStatus: status } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "Failed to update order status" }
+  }
+})
+
+registerToolHandler("service:order/verify_utr", async (tenantId, args) => {
+  try {
+    const orderId = String(args?.orderId || "").trim()
+    const utr = String(args?.utr || "").trim()
+    if (!orderId || !/^[A-Za-z0-9]{10,24}$/.test(utr)) {
+      return { success: false, data: null, error: "Valid orderId and 12-digit UTR number are required" }
+    }
+    const [oe, mo, inv] = await Promise.all([
+      db.orderEvent.findFirst({ where: { tenantId, OR: [{ id: orderId }, { invoiceNumber: orderId }] } }),
+      db.marketplaceOrder.findFirst({ where: { tenantId, OR: [{ id: orderId }, { orderNumber: orderId }] } }),
+      db.universalInvoice.findFirst({ where: { tenantId, OR: [{ id: orderId }, { referenceNumber: orderId }, { invoiceNumber: orderId }] } }),
+    ])
+    if (!oe && !mo && !inv) {
+      return { success: false, data: null, error: `Order or invoice '${orderId}' not found` }
+    }
+    if (oe) {
+      await db.orderEvent.update({
+        where: { id: oe.id },
+        data: { paymentStatus: "paid", paymentMode: "upi", upiReference: utr, paidAmount: oe.totalAmount },
+      })
+    }
+    if (mo) {
+      await db.marketplaceOrder.update({
+        where: { id: mo.id },
+        data: { paymentStatus: "paid", paymentMethod: "upi_direct", razorpayPaymentId: utr },
+      })
+    }
+    if (inv) {
+      await db.universalInvoice.update({
+        where: { id: inv.id },
+        data: { paymentStatus: "paid", paidAmount: inv.grandTotal, balanceDue: 0, status: "finalized" },
+      })
+    }
+    return { success: true, data: { verified: true, orderId, utr } }
+  } catch (err: any) {
+    return { success: false, data: null, error: err?.message || "UTR verification failed" }
   }
 })

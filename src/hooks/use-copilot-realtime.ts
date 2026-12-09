@@ -79,9 +79,17 @@ export function useCopilotRealtime(tenantId: string | null | undefined): { conne
         }
       }
 
+      const onApprovalEvent = (payload: any) => {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("copilot:approval:changed", { detail: payload }))
+        }
+      }
+
       socket.on("connect", onConnect)
       socket.on("disconnect", onDisconnect)
       socket.on("copilot:navigate", onNavigate)
+      socket.on("copilot:approval:new", onApprovalEvent)
+      socket.on("copilot:approval:resolved", onApprovalEvent)
 
       // If already connected (re-use), emit subscribe immediately
       if (socket.connected) onConnect()
@@ -93,6 +101,8 @@ export function useCopilotRealtime(tenantId: string | null | undefined): { conne
         socket.off("connect")
         socket.off("disconnect")
         socket.off("copilot:navigate")
+        socket.off("copilot:approval:new")
+        socket.off("copilot:approval:resolved")
         socket.emit("unsubscribe:tenant", { tenantId })
       }
     }

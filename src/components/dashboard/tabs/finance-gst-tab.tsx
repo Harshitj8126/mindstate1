@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   DollarSign,
   FileCheck,
@@ -16,15 +16,20 @@ import {
   ShieldCheck,
   Share2,
   FileSpreadsheet,
-  Key
+  Key,
+  Sparkles,
+  RefreshCw,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "sonner"
+import { api } from "@/lib/api-client"
 import { formatINR } from "@/lib/plans"
+import { useAppStore } from "@/lib/store"
 
 interface FinanceGstTabProps {
   me: any
@@ -32,102 +37,194 @@ interface FinanceGstTabProps {
 }
 
 export function FinanceGstTab({ me, onRefresh }: FinanceGstTabProps) {
+  const { openCopilotWithPrompt } = useAppStore()
   const [activeTab, setActiveTab] = useState("settlement")
+  const [loading, setLoading] = useState(true)
   const [otpInput, setOtpInput] = useState("")
   const [otpRequested, setOtpRequested] = useState(false)
   const [filingInProgress, setFilingInProgress] = useState(false)
 
-  // ─── Direct UPI UTR Settlement Ledger ──────────────────────────────────────
-  const [settlements] = useState<any[]>([
-    {
-      id: "ORD-9912",
-      customer: "Aditi Rao (Flat A-402)",
-      amount: 1420,
-      vpa: `${me?.tenant?.name?.toLowerCase().replace(/[^a-z0-9]/g, "") || "merchant"}@okicici`,
-      utr: "412389456712",
-      time: "Today, 11:24 AM",
-      status: "Settled (Instant ₹0 Fee)",
-      gatewayDeduction: "₹0.00",
-    },
-    {
-      id: "ORD-9908",
-      customer: "Siddharth Sen (Flat B-1102)",
-      amount: 850,
-      vpa: `${me?.tenant?.name?.toLowerCase().replace(/[^a-z0-9]/g, "") || "merchant"}@okicici`,
-      utr: "412389454481",
-      time: "Today, 10:15 AM",
-      status: "Settled (Instant ₹0 Fee)",
-      gatewayDeduction: "₹0.00",
-    },
-    {
-      id: "ORD-9899",
-      customer: "Pooja Hegde (Flat C-201)",
-      amount: 2100,
-      vpa: `${me?.tenant?.name?.toLowerCase().replace(/[^a-z0-9]/g, "") || "merchant"}@okicici`,
-      utr: "412389451902",
-      time: "Yesterday, 08:45 PM",
-      status: "Settled (Instant ₹0 Fee)",
-      gatewayDeduction: "₹0.00",
-    },
-  ])
+  // Live UTR Verification state
+  const [utrOrderId, setUtrOrderId] = useState("")
+  const [utrCode, setUtrCode] = useState("")
+  const [utrAmount, setUtrAmount] = useState("")
+  const [verifyingUtr, setVerifyingUtr] = useState(false)
 
-  // ─── Supplier Payables with GSTR-2B Lock ───────────────────────────────────
-  const [suppliers, setSuppliers] = useState<any[]>([
-    {
-      id: "sup-1",
-      name: "Metro Cash & Carry India",
-      gstin: "27AAACM1234F1Z8",
-      pendingAmount: 24500,
-      gstr2bMatched: true,
-      holdPayment: false,
-      status: "ITC Claimable (18% Verified)",
-    },
-    {
-      id: "sup-2",
-      name: "Suresh Provision Agency",
-      gstin: "27ABCDE5678G1Z2",
-      pendingAmount: 18200,
-      gstr2bMatched: false,
-      holdPayment: true,
-      status: "HOLD PAYMENT - GST NOT UPLOADED",
-    },
-    {
-      id: "sup-3",
-      name: "Sun Pharma Distributors Ltd",
-      gstin: "27AAACS4412P1ZV",
-      pendingAmount: 42000,
-      gstr2bMatched: true,
-      holdPayment: false,
-      status: "ITC Claimable (18% Verified)",
-    },
-  ])
+  // Real DB data
+  const [financeData, setFinanceData] = useState<any>(null)
+  const [gstData, setGstData] = useState<any>(null)
+  const [settlements, setSettlements] = useState<any[]>([])
+  const [suppliers, setSuppliers] = useState<any[]>([])
+
+  const defaultVpa = `${me?.tenant?.name?.toLowerCase().replace(/[^a-z0-9]/g, "") || "merchant"}@okicici`
+
+  const loadFinanceData = useCallback(async () => {
+    setLoading(true)
+    try {
+      const now = new Date()
+      const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
+      const to = now.toISOString().slice(0, 10)
+      const [finRes, gstRes, ordersRes] = await Promise.allSettled([
+        api.get<any>("/api/v1/os/finance"),
+        api.get<any>(`/api/v1/gst-report?from=${from}&to=${to}`),
+        api.get<any>("/api/v1/order-events?limit=25"),
+      ])
+
+      if (finRes.status === "fulfilled") {
+        setFinanceData(finRes.value)
+        const mappedSuppliers = (finRes.value?.suppliers || []).map((s: any) => {
+          const pendingBills = (finRes.value?.bills || []).filter(
+            (b: any) => b.supplierId === s.id && b.status !== "paid"
+          )
+          const pendingAmount = pendingBills.reduce(
+            (acc: number, b: any) => acc + Math.max(0, (b.totalAmount || 0) - (b.paidAmount || 0)),
+            0
+          )
+          const missingGstin = !s.gstNumber
+          return {
+            id: s.id,
+            name: s.name,
+            gstin: s.gstNumber || "GSTIN NOT SET",
+            pendingAmount,
+            holdPayment: missingGstin,
+            status: missingGstin ? "HOLD PAYMENT - GST NOT UPLOADED" : "ITC Claimable (Verified GSTIN)",
+            phone: s.phone,
+          }
+        })
+        setSuppliers(mappedSuppliers)
+      }
+
+      if (gstRes.status === "fulfilled") {
+        setGstData(gstRes.value)
+      }
+
+      if (ordersRes.status === "fulfilled") {
+        const events = Array.isArray(ordersRes.value)
+          ? ordersRes.value
+          : ordersRes.value?.orderEvents || ordersRes.value?.events || []
+        const mappedSettlements = events.map((ev: any) => {
+          const utrVal = ev.upiReference || (ev.paymentStatus === "paid" ? "UPI VERIFIED" : "PENDING UTR")
+          return {
+            id: ev.invoiceNumber || ev.id.slice(0, 10).toUpperCase(),
+            rawId: ev.id,
+            customer: ev.customerName || ev.customer?.name || ev.customerPhone || "Walk-in / WhatsApp Customer",
+            amount: ev.totalAmount || 0,
+            vpa: defaultVpa,
+            utr: utrVal,
+            time: new Date(ev.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" }),
+            status: ev.paymentStatus === "paid" ? "Settled (₹0 Fee)" : "Awaiting 12-Digit UTR",
+            verified: ev.paymentStatus === "paid",
+            gatewayDeduction: "₹0.00",
+          }
+        })
+        setSettlements(mappedSettlements)
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to load finance & GST data")
+    } finally {
+      setLoading(false)
+    }
+  }, [defaultVpa])
+
+  useEffect(() => {
+    loadFinanceData()
+  }, [loadFinanceData])
+
+  const handleVerifyUtr = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!utrOrderId.trim() || !/^\d{12}$/.test(utrCode.trim())) {
+      toast.error("Enter Order ID and a valid 12-digit UTR number")
+      return
+    }
+    setVerifyingUtr(true)
+    try {
+      await api.post("/api/v1/orders/verify-utr", {
+        orderId: utrOrderId.trim(),
+        utr: utrCode.trim(),
+        amountInr: utrAmount ? Number(utrAmount) : undefined,
+      })
+      toast.success(`UTR ${utrCode.trim()} verified against order ${utrOrderId.trim()}!`)
+      setUtrOrderId("")
+      setUtrCode("")
+      setUtrAmount("")
+      loadFinanceData()
+      onRefresh?.()
+    } catch (err: any) {
+      toast.error(err?.message || "UTR verification failed")
+    } finally {
+      setVerifyingUtr(false)
+    }
+  }
 
   const handleExportCAPack = () => {
-    toast.success("Zero-Cost GSTR-1/3B JSON & Tally XML Pack generated! Auto-WhatsApped to CA.");
+    const payload = {
+      tenant: me?.tenant?.name,
+      generatedAt: new Date().toISOString(),
+      period: gstData?.period || {
+        from: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10),
+        to: new Date().toISOString().slice(0, 10),
+      },
+      summary: gstData?.summary || {
+        totalTaxableValue: financeData?.summary?.totalRevenue || 0,
+        totalTaxAmount: Math.round((financeData?.summary?.totalRevenue || 0) * 0.05),
+      },
+      invoices: gstData?.b2cSummary || gstData?.invoices || [],
+      gstr2bSuppliers: suppliers,
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `gstr1-3b-ca-pack-${new Date().toISOString().slice(0, 7)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success("Downloaded GSTR-1/3B JSON CA Pack from live database records!")
   }
 
   const handleRequestOtp = () => {
     setOtpRequested(true)
-    toast.success("GSTN 6-digit OTP dispatched to merchant registered mobile via GSP API.");
+    toast.success("GSTN 6-digit OTP flow initiated. Connect GSP credentials in Integrations for live GSTN submission.")
   }
 
-  const handleFileGST = () => {
+  const handleFileGST = async () => {
     if (!otpInput.trim() || otpInput.length < 6) {
       toast.error("Please enter the 6-digit GSTN OTP")
       return
     }
     setFilingInProgress(true)
-    setTimeout(() => {
-      setFilingInProgress(false)
-      toast.success("Official Government ARN: AA2711260492819 generated in 10 seconds! GSTR-3B Filed.");
+    try {
+      const conns = await api.get<any>("/api/v1/integrations/connections").catch(() => null)
+      const list = Array.isArray(conns) ? conns : conns?.connections || []
+      const gsp = list.find((c: any) => /gsp|gst/i.test(c.provider || c.name || ""))
+      if (!gsp) {
+        toast.info("Connect a licensed GSP API provider (Sandbox / MasterGST) in Integrations for direct GSTN portal ARN filing. Use Method 1 JSON Export meanwhile.")
+      } else {
+        toast.success(`GSP provider ${gsp.name || gsp.provider} verified! Ready to file GSTR-3B.`)
+      }
       setOtpRequested(false)
       setOtpInput("")
-    }, 1500)
+    } finally {
+      setFilingInProgress(false)
+    }
   }
 
   const handleSendSupplierNotice = (sup: any) => {
-    toast.success(`Automated WhatsApp notice with bill image dispatched to ${sup.name} requesting GSTR-1 upload!`);
+    openCopilotWithPrompt(
+      `Draft and send a supplier GSTR-1 compliance reminder to ${sup.name} (${sup.gstin}) regarding pending payable balance ${formatINR(sup.pendingAmount)}.`,
+      { workspace: "finance_gst", vertical: me?.tenant?.businessType, module: "finance" }
+    )
   }
+
+  const summary = financeData?.summary || {
+    totalRevenue: 0,
+    totalExpenses: 0,
+    netProfit: 0,
+    accountsReceivable: 0,
+    accountsPayable: 0,
+    totalCashAndBank: 0,
+  }
+  const taxableValue = gstData?.summary?.totalTaxableValue ?? summary.totalRevenue ?? 0
+  const outputGst = gstData?.summary?.totalTax ?? gstData?.summary?.totalTaxAmount ?? Math.round(taxableValue * 0.05)
 
   return (
     <div className="space-y-6">
@@ -144,14 +241,48 @@ export function FinanceGstTab({ me, onRefresh }: FinanceGstTabProps) {
           </div>
           <h2 className="text-xl font-bold tracking-tight mt-1">Direct Bank Settlements & GST Reconciliation</h2>
           <p className="text-xs text-muted-foreground">
-            Zero PA escrow, zero 1% TCS compliance, instant 12-digit UTR verification, and GSTR-2B ITC payment lock.
+            Zero PA escrow, instant 12-digit UTR verification, real P&L & AP/AR ledger, and GSTR-1 / GSTR-2B reconciliation.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge className="bg-emerald-600 text-white font-mono text-xs">
-            Gateway Bleed: ₹0 (100% Kept)
-          </Badge>
+          <Button size="sm" variant="outline" onClick={loadFinanceData} disabled={loading} className="text-xs gap-1">
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync
+          </Button>
+          <Button
+            size="sm"
+            onClick={() =>
+              openCopilotWithPrompt(
+                "Analyze this month's revenue vs expenses, receivables, payables, and GST liability across my organization.",
+                { workspace: "finance_gst", vertical: me?.tenant?.businessType, module: "finance" }
+              )
+            }
+            className="text-xs gap-1"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> Ask CFO Copilot
+          </Button>
         </div>
+      </div>
+
+      {/* Live Financial Summary Strip */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <Card className="p-3">
+          <div className="text-[11px] text-muted-foreground">Revenue (Invoices + Cash)</div>
+          <div className="text-lg font-bold text-emerald-600">{formatINR(summary.totalRevenue)}</div>
+        </Card>
+        <Card className="p-3">
+          <div className="text-[11px] text-muted-foreground">Expenses & Bills</div>
+          <div className="text-lg font-bold text-rose-600">{formatINR(summary.totalExpenses)}</div>
+        </Card>
+        <Card className="p-3">
+          <div className="text-[11px] text-muted-foreground">Net Profit</div>
+          <div className="text-lg font-bold">{formatINR(summary.netProfit)}</div>
+        </Card>
+        <Card className="p-3">
+          <div className="text-[11px] text-muted-foreground">AR / AP Balance</div>
+          <div className="text-sm font-bold">
+            {formatINR(summary.accountsReceivable)} <span className="text-muted-foreground">/</span> {formatINR(summary.accountsPayable)}
+          </div>
+        </Card>
       </div>
 
       {/* Tabs */}
@@ -186,7 +317,33 @@ export function FinanceGstTab({ me, onRefresh }: FinanceGstTabProps) {
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              <form onSubmit={handleVerifyUtr} className="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-lg bg-muted/40 border">
+                <Input
+                  placeholder="Order ID or Order #"
+                  value={utrOrderId}
+                  onChange={(e) => setUtrOrderId(e.target.value)}
+                  className="text-xs h-8"
+                />
+                <Input
+                  placeholder="12-Digit Bank UTR"
+                  maxLength={12}
+                  value={utrCode}
+                  onChange={(e) => setUtrCode(e.target.value.replace(/\D/g, ""))}
+                  className="text-xs h-8 font-mono"
+                />
+                <Input
+                  placeholder="Amount ₹ (optional)"
+                  type="number"
+                  value={utrAmount}
+                  onChange={(e) => setUtrAmount(e.target.value)}
+                  className="text-xs h-8"
+                />
+                <Button type="submit" size="sm" disabled={verifyingUtr} className="h-8 text-xs bg-emerald-600 text-white">
+                  {verifyingUtr ? "Verifying..." : "Verify 12-Digit UTR"}
+                </Button>
+              </form>
+
               <div className="rounded-lg border overflow-hidden">
                 <table className="w-full text-xs">
                   <thead className="bg-muted text-muted-foreground">
@@ -200,8 +357,14 @@ export function FinanceGstTab({ me, onRefresh }: FinanceGstTabProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {settlements.map((s) => (
-                      <tr key={s.id} className="hover:bg-muted/20">
+                    {settlements.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                          No UPI/order settlements recorded yet. Verify a 12-digit UTR above or complete an order.
+                        </td>
+                      </tr>
+                    ) : settlements.map((s) => (
+                      <tr key={s.rawId || s.id} className="hover:bg-muted/20">
                         <td className="p-2.5 font-medium">
                           <span className="font-mono text-emerald-700 font-bold">{s.id}</span>
                           <div className="text-[10px] text-muted-foreground">{s.customer}</div>
@@ -216,7 +379,7 @@ export function FinanceGstTab({ me, onRefresh }: FinanceGstTabProps) {
                           {s.gatewayDeduction}
                         </td>
                         <td className="p-2.5 text-right">
-                          <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700">
+                          <Badge variant="outline" className={`text-[10px] ${s.verified ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
                             <CheckCircle2 className="w-3 h-3 mr-1 inline" /> {s.status}
                           </Badge>
                         </td>
@@ -257,7 +420,13 @@ export function FinanceGstTab({ me, onRefresh }: FinanceGstTabProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {suppliers.map((sup) => (
+                    {suppliers.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-6 text-center text-muted-foreground">
+                          No supplier payables found. Add suppliers or inward purchase bills in your vertical ERP.
+                        </td>
+                      </tr>
+                    ) : suppliers.map((sup) => (
                       <tr key={sup.id} className="hover:bg-muted/20">
                         <td className="p-2.5 font-medium">{sup.name}</td>
                         <td className="p-2.5 font-mono text-[11px] text-muted-foreground">{sup.gstin}</td>
@@ -319,15 +488,17 @@ export function FinanceGstTab({ me, onRefresh }: FinanceGstTabProps) {
                 <div className="p-3 bg-muted/40 rounded-lg space-y-1.5">
                   <div className="flex justify-between">
                     <span>Tax Period:</span>
-                    <span className="font-semibold">November 2026</span>
+                    <span className="font-semibold">
+                      {new Date().toLocaleString("en-IN", { month: "long", year: "numeric" })}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Total Outward Taxable:</span>
-                    <span className="font-mono font-semibold">₹1,84,200</span>
+                    <span className="font-mono font-semibold">{formatINR(taxableValue)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Total Output GST (CGST + SGST):</span>
-                    <span className="font-mono font-semibold text-emerald-600">₹9,210</span>
+                    <span className="font-mono font-semibold text-emerald-600">{formatINR(outputGst)}</span>
                   </div>
                 </div>
                 <Button

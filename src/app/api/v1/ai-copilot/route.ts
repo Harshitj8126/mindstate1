@@ -15,6 +15,13 @@ const commandSchema = z.object({
   imageUrl: z.string().optional(),  // Phase D — image URL for multimodal input
   sessionId: z.string().optional(),
   modality: z.enum(["text", "voice", "image"]).optional(),  // Phase D: added "image"
+  workspaceContext: z.object({
+    workspace: z.string().optional(),
+    vertical: z.string().optional(),
+    module: z.string().optional(),
+    recordId: z.string().optional(),
+    recordType: z.string().optional(),
+  }).optional(),
 })
 
 // ─── POST /api/v1/ai-copilot ────────────────────────────────────────────────
@@ -42,6 +49,7 @@ export async function POST(req: NextRequest) {
         imageUrl: parsed.data.imageUrl,
         sessionId: parsed.data.sessionId,
         modality: parsed.data.modality,
+        workspaceContext: parsed.data.workspaceContext,
       })
       return json(result)
     } catch (newLoopErr: any) {

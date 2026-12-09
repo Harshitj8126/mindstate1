@@ -21,7 +21,7 @@ const phase4Tools = [
     slug: "coaching.substitute_faculty",
     name: "Substitute Faculty (AI)",
     description: "AI-proposed timetable substitution. When a faculty goes on leave, the R7 Personal Assistant proposes top-3 substitute candidates based on subject match, availability (no clash), rating, and classesTaken. The owner approves → the timetable slot's facultyId is updated + a CoachSubstitution row is created + students are notified via WhatsApp. Destructive (modifies timetable) + requires confirmation.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -58,7 +58,7 @@ const phase4Tools = [
     slug: "coaching.book_doubt_session",
     name: "Book Doubt Session",
     description: "Book a one-on-one doubt-resolution session between a student and a faculty. Routes the doubt to the assigned faculty for in-class follow-up. Non-destructive (creates a calendar invite only). Phase 4 wires the actual tool row — Phase 3 only added the AI Employee autonomy default.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {

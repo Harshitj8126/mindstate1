@@ -72,10 +72,13 @@ const IndustryOpsTab = dynamic(() => import("./templates/industry-ops-tab").then
 const FinanceGstTab = dynamic(() => import("./tabs/finance-gst-tab").then(m => ({ default: m.FinanceGstTab })), { loading: () => <TabSkeleton /> })
 const AiEmployeeDetailPage = dynamic(() => import("./tabs/ai-employee-detail-page").then(m => ({ default: m.AiEmployeeDetailPage })), { loading: () => <TabSkeleton /> })
 const CustomerLoyaltyTab = dynamic(() => import("./tabs/customer-loyalty-tab").then(m => ({ default: m.CustomerLoyaltyTab })), { loading: () => <TabSkeleton /> })
+const OsDepartmentsTab = dynamic(() => import("./tabs/os-departments-tab").then(m => ({ default: m.OsDepartmentsTab })), { loading: () => <TabSkeleton /> })
+const R7AssistantTab = dynamic(() => import("./tabs/r7-assistant-tab").then(m => ({ default: m.R7AssistantTab })), { loading: () => <TabSkeleton /> })
 import { getErpTemplateForBusinessType } from "@/lib/plans"
 import { getCategoryAiEmployees } from "@/lib/category-ai-employees"
 import { TrialBanner } from "./trial-banner"
 import { NotificationCenter } from "./notification-center"
+import { GlobalCopilotShell } from "@/components/copilot/global-copilot-shell"
 
 // ─── Tab nav config constants (MUST be defined before COMMON_NAV) ───────
 // ASSET — consumer-facing storefront + listings management. Sits between
@@ -145,8 +148,18 @@ const INTEGRATIONS_TAB = { id: "integrations" as DashboardTab, label: "Integrati
 // POS Sync is only for businesses that manage inventory (retail, medical, restaurant, electronics, auto)
 const POS_TAB = { id: "pos-sync" as DashboardTab, label: "Inventory Sync", icon: Database }
 
-// Industry-specific tabs (one per business type)
+// Industry-specific tabs (supports both 8 Master Verticals + legacy business types)
 const INDUSTRY_TABS: Record<string, { id: DashboardTab; label: string; icon: any }> = {
+  // 8 Master Verticals
+  d2c_brands: { id: "msme" as DashboardTab, label: "D2C & Mfg ERP", icon: Building2 },
+  food_beverage: { id: "restaurant" as DashboardTab, label: "Restaurant ERP", icon: UtensilsCrossed },
+  pharmacies_wellness: { id: "medical" as DashboardTab, label: "Pharmacy ERP", icon: Pill },
+  supermarkets_kirana: { id: "kirana" as DashboardTab, label: "Kirana & Retail ERP", icon: ShoppingBag },
+  health_diagnostics: { id: "medical" as DashboardTab, label: "Clinic & Diagnostics", icon: Pill },
+  academies_fitness: { id: "coaching" as DashboardTab, label: "Academy ERP", icon: GraduationCap },
+  salons_spas: { id: "salon" as DashboardTab, label: "Salon & Spa ERP", icon: Scissors },
+  laundry_appliances: { id: "services" as DashboardTab, label: "Service Jobs ERP", icon: Wrench },
+  // Legacy Business Types
   real_estate: { id: "crm" as DashboardTab, label: "CRM", icon: Users },
   restaurant: { id: "restaurant" as DashboardTab, label: "Restaurant Ops", icon: UtensilsCrossed },
   medical_store: { id: "medical" as DashboardTab, label: "Pharmacy Ops", icon: Pill },
@@ -161,13 +174,21 @@ const INDUSTRY_TABS: Record<string, { id: DashboardTab; label: string; icon: any
   services: { id: "services" as DashboardTab, label: "Service Jobs", icon: Wrench },
 }
 
-// Business types that use POS/Inventory sync (not real estate, salon,  travel, agency)
-const POS_BUSINESS_TYPES = new Set(["restaurant", "medical_store", "retail", "electronics", "auto_service"])
+// Business types that use POS/Inventory sync
+const POS_BUSINESS_TYPES = new Set([
+  "restaurant", "food_beverage",
+  "medical_store", "pharmacies_wellness",
+  "retail", "supermarkets_kirana",
+  "electronics", "d2c_brands",
+  "auto_service", "msme",
+])
 
 function getNavItems(
   businessType: string | undefined,
-  activeAiRoles?: Array<{ roleId: string; roleName: string; isActive: boolean; autonomyTier: number }>
-): { id: DashboardTab; label: string; icon: any; sublabel?: string; isAiStaff?: boolean }[] {
+  activeAiRoles?: Array<{ roleId: string; roleName: string; isActive: boolean; autonomyTier: number }>,
+  osFullMode?: boolean,
+  userRole?: string
+): { id: DashboardTab; label: string; icon: any; sublabel?: string; isAiStaff?: boolean; isSectionHeader?: boolean }[] {
   const templateInfo = getErpTemplateForBusinessType(businessType)
   const categoryEmployees = getCategoryAiEmployees(businessType)
   const items: { id: DashboardTab; label: string; icon: any; sublabel?: string; isAiStaff?: boolean }[] = [
@@ -196,6 +217,12 @@ function getNavItems(
       sublabel: "Tab #4 • WhatsApp & ASSET",
     },
     {
+      id: "finance_gst",
+      label: "Finance & GST",
+      icon: CreditCard,
+      sublabel: "Tab #5 • Direct UPI & GSTR",
+    },
+    {
       id: "customers_loyalty",
       label: "Customers & Loyalty",
       icon: Users,
@@ -207,13 +234,34 @@ function getNavItems(
       icon: Radio,
       sublabel: "WhatsApp, Web Widget & Leads",
     },
-    {
-      id: "finance_gst",
-      label: "Finance & GST",
-      icon: CreditCard,
-      sublabel: "Tab #5 • Direct UPI & GSTR",
-    },
   ]
+
+  if (osFullMode) {
+    const deepIndustryTab = INDUSTRY_TABS[businessType || "retail"]
+    items.push(
+      { id: "os_departments", label: "Departments OS", icon: Building2, sublabel: "Warehouses, Mfg, CRM, HR, SLA" },
+      ...(deepIndustryTab ? [{ ...deepIndustryTab, sublabel: "Full Vertical ERP" }] : []),
+      ...(POS_BUSINESS_TYPES.has(businessType || "") ? [{ ...POS_TAB, sublabel: "Barcode & Stock Sync" }] : []),
+      { id: "overview", label: "Overview", icon: LayoutDashboard, sublabel: "Business KPIs" },
+      { ...DAILY_OPS_TAB, sublabel: "Checklists & Floor Ops" },
+      { id: "knowledge-base", label: "Knowledge Base", icon: FileText, sublabel: "SOPs & RAG Docs" },
+      { id: "chatbot-config", label: "Chatbot Config", icon: Bot, sublabel: "Persona & Rules" },
+      { id: "embed-share", label: "Embed & Share", icon: Code2, sublabel: "Web Widget & QR" },
+      { ...MARKETING_TAB, sublabel: "Campaigns & Broadcasts" },
+      { ...TICKETS_TAB, sublabel: "Helpdesk & SLAs" },
+      { ...AUTOMATION_TAB, sublabel: "Workflow Rules" },
+      { ...AI_AGENT_TAB, sublabel: "Autonomous Agent" },
+      { ...AI_CENTER_TAB, sublabel: "Approvals & Insights" },
+      { id: "r7-assistant", label: "R7 Chief of Staff", icon: Briefcase, sublabel: "Executive Briefings" },
+      { id: "analytics", label: "Analytics", icon: BarChart3, sublabel: "Revenue & Conversions" },
+      { ...INTEGRATIONS_TAB, sublabel: "Webhooks & API Keys" },
+      ...(userRole === "owner" ? [
+        { ...TEAM_TAB, sublabel: "Staff & Permissions" },
+        { ...ADMIN_TAB, sublabel: "Tenant Governance" },
+      ] : []),
+      { id: "billing-settings", label: "Billing & Settings", icon: Settings, sublabel: "Plans & UPI Setup" },
+    )
+  }
 
   if (activeAiRoles && activeAiRoles.length > 0) {
     for (const r of activeAiRoles) {
@@ -234,7 +282,7 @@ function getNavItems(
 }
 
 export function DashboardView() {
-  const { dashboardTab, setDashboardTab, clearAuth, user } = useAppStore()
+  const { dashboardTab, setDashboardTab, clearAuth, user, setCopilotDrawerOpen, osFullMode, setOsFullMode } = useAppStore()
   const [me, setMe] = useState<MeResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -327,7 +375,7 @@ export function DashboardView() {
     )
   }
 
-  const navItems = getNavItems(me.tenant.businessType, me.activeAiRoles)
+  const navItems = getNavItems(me.tenant.businessType, me.activeAiRoles, osFullMode, me.user.role)
   const templateInfo = getErpTemplateForBusinessType(me.tenant.businessType)
   const planName = me.plan?.name || "Growth"
   const queryLimit = me.plan?.queryLimit || 3000
@@ -397,6 +445,28 @@ export function DashboardView() {
               <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
                 <div className={cn("h-full transition-all", usagePercent > 80 ? "bg-red-500" : "bg-brand")} style={{ width: `${usagePercent}%` }} />
               </div>
+            </div>
+            <div className="mt-2.5 pt-2 border-t flex items-center justify-between gap-1">
+              <button
+                type="button"
+                onClick={() => setOsFullMode(false)}
+                className={cn(
+                  "flex-1 py-1 px-2 rounded text-[10px] font-semibold transition-colors",
+                  !osFullMode ? "bg-brand text-brand-foreground" : "text-muted-foreground hover:bg-muted"
+                )}
+              >
+                5-Tab Mode
+              </button>
+              <button
+                type="button"
+                onClick={() => setOsFullMode(true)}
+                className={cn(
+                  "flex-1 py-1 px-2 rounded text-[10px] font-semibold transition-colors",
+                  osFullMode ? "bg-brand text-brand-foreground" : "text-muted-foreground hover:bg-muted"
+                )}
+              >
+                Full OS Mode
+              </button>
             </div>
           </div>
         </div>
@@ -479,6 +549,18 @@ export function DashboardView() {
             </h1>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCopilotDrawerOpen(true)}
+              className="gap-1.5 border-brand/30 hover:border-brand/60 text-xs"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-brand" />
+              <span className="hidden sm:inline">Ask Copilot</span>
+              <kbd className="hidden md:inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+                ⌘K
+              </kbd>
+            </Button>
             <NotificationCenter />
             <div className="flex items-center gap-2">
               <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand text-brand-foreground text-xs font-medium">
@@ -507,6 +589,7 @@ export function DashboardView() {
           {dashboardTab === "customers_loyalty" && <CustomerLoyaltyTab me={me} onRefresh={loadMe} />}
           {dashboardTab === "channels" && <ChannelsTab me={me} onRefresh={loadMe} />}
           {dashboardTab === "finance_gst" && <FinanceGstTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "os_departments" && <OsDepartmentsTab me={me} onRefresh={loadMe} />}
 
           {/* Dynamic Category AI Employee Dedicated Workspaces */}
           {dashboardTab.startsWith("ai_employee_") && (
@@ -517,22 +600,46 @@ export function DashboardView() {
             />
           )}
 
-          {/* Graceful Fallback / Legacy mapping */}
-          {(dashboardTab === "overview" || !dashboardTab) && <AiCommandCenterTab me={me} onRefresh={loadMe} />}
-          {(dashboardTab === "restaurant" || dashboardTab === "medical" || dashboardTab === "kirana" || dashboardTab === "pos-sync" || dashboardTab === "salon" || dashboardTab === "coaching" || dashboardTab === "services" || dashboardTab === "auto" || dashboardTab === "retail" || dashboardTab === "msme" || dashboardTab === "crm" || dashboardTab === "electronics" || dashboardTab === "travel") && (
-            <IndustryOpsTab me={me} onRefresh={loadMe} />
-          )}
+          {/* Deep Vertical ERP Pages & App Guide Sections (Full OS Mode / Direct Copilot Navigation) */}
+          {!dashboardTab && <AiCommandCenterTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "overview" && <OverviewTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "restaurant" && <RestaurantTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "medical" && <MedicalTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "kirana" && <KiranaTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "pos-sync" && <PosSyncTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "salon" && <SalonTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "coaching" && <CoachingTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "services" && <ServicesTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "auto" && <AutoTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "crm" && <CrmTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "electronics" && <ElectronicsTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "travel" && <TravelTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "msme" && <MsmeTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "agency-clients" && <AgencyTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "agency" && <AgencyTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "daily-ops" && <DailyOpsTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "marketing" && <MarketingTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "tickets" && <TicketsTab me={me} />}
+          {dashboardTab === "ai-agent" && <AIAgentTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "ai-center" && <AiCenterTab me={me} onRefresh={loadMe} />}
+          {dashboardTab === "r7-assistant" && <R7AssistantTab />}
+          {dashboardTab === "integrations" && <IntegrationsTab me={me} onRefresh={loadMe} />}
           {dashboardTab === "knowledge-base" && <KnowledgeBaseTab me={me} onRefresh={loadMe} />}
           {dashboardTab === "chatbot-config" && <ChatbotConfigTab me={me} onRefresh={loadMe} />}
           {dashboardTab === "embed-share" && <EmbedShareTab me={me} />}
-          {dashboardTab === "channels" && <ChannelsTab me={me} onRefresh={loadMe} />}
           {dashboardTab === "billing-settings" && <BillingSettingsTab me={me} onRefresh={loadMe} />}
           {dashboardTab === "admin" && me.user.role === "owner" && <AdminTab me={me} onRefresh={loadMe} />}
           {dashboardTab === "team" && me.user.role === "owner" && <TeamTab me={me} />}
           {dashboardTab === "automation" && <AutomationTab me={me} onRefresh={loadMe} />}
           {dashboardTab === "analytics" && <AnalyticsTab />}
+          {(dashboardTab === "retail" || dashboardTab === "billing" || dashboardTab === "settings" || dashboardTab === "smart-insights" || dashboardTab === "broadcasts" || dashboardTab === "campaigns" || dashboardTab === "approvals") && (
+            <IndustryOpsTab me={me} onRefresh={loadMe} />
+          )}
         </main>
       </div>
+
+      {/* Global Central AI Copilot Slide-Over Drawer + ⌘K Shortcut */}
+      <GlobalCopilotShell me={me} onRefresh={loadMe} />
 
       {/* Floating mobile menu button (FAB) — quick reach when scrolled.
           Hidden when drawer is already open or on desktop. */}

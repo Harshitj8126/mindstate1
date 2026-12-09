@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   UtensilsCrossed,
   Printer,
@@ -26,7 +26,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "sonner"
+import { api } from "@/lib/api-client"
 import { formatINR } from "@/lib/plans"
+import { useAppStore } from "@/lib/store"
 
 interface Template2Props {
   me: any
@@ -34,145 +36,154 @@ interface Template2Props {
 }
 
 export function Template2FoodOps({ me, onRefresh }: Template2Props) {
+  const { openCopilotWithPrompt, setDashboardTab } = useAppStore()
   const [activeSubTab, setActiveSubTab] = useState("kot-board")
-
-  // ─── Sub-Tab A: Live KOT Board ─────────────────────────────────────────────
-  const [tickets, setTickets] = useState<any[]>([
-    {
-      id: "KOT-101",
-      table: "Table 4 (Dine-in)",
-      type: "Dine-In",
-      timeAgo: "4 mins ago",
-      minsElapsed: 4,
-      slaLimit: 18,
-      status: "preparing",
-      items: [
-        { name: "Paneer Butter Masala", modifier: "Regular / Full", qty: 1 },
-        { name: "Butter Naan", modifier: "Crispy", qty: 3 },
-      ],
-      token: "T-04",
-    },
-    {
-      id: "KOT-102",
-      table: "Lodha Park (Flat 902)",
-      type: "RWA Direct (0% Comm)",
-      timeAgo: "14 mins ago",
-      minsElapsed: 14,
-      slaLimit: 18,
-      status: "preparing",
-      items: [
-        { name: "Veg Hakka Noodles", modifier: "Jain Style (No Onion/Garlic)", qty: 2 },
-        { name: "Paneer Chilli Dry", modifier: "Spicy", qty: 1 },
-      ],
-      token: "D-12",
-    },
-    {
-      id: "KOT-103",
-      table: "Takeaway Counter",
-      type: "Takeaway",
-      timeAgo: "2 mins ago",
-      minsElapsed: 2,
-      slaLimit: 18,
-      status: "new",
-      items: [
-        { name: "Chocolate Truffle Cake (1kg)", modifier: "Eggless • Msg: 'Happy 10th Birthday Aarav'", qty: 1 },
-      ],
-      token: "C-01",
-    },
-    {
-      id: "KOT-100",
-      table: "Tower A (Flat 304)",
-      type: "RWA Direct (0% Comm)",
-      timeAgo: "21 mins ago",
-      minsElapsed: 21,
-      slaLimit: 18,
-      status: "ready",
-      items: [
-        { name: "Dal Makhani", modifier: "Half Plate", qty: 1 },
-        { name: "Jeera Rice", modifier: "Regular", qty: 1 },
-      ],
-      token: "D-09",
-    },
-  ])
-
-  // ─── Sub-Tab B: Dynamic Menu State ─────────────────────────────────────────
-  const [menuItems, setMenuItems] = useState<any[]>([
-    {
-      id: "m1",
-      name: "Paneer Butter Masala",
-      category: "Main Course",
-      price: 260,
-      inStock: true,
-      hasModifiers: true,
-      modifiers: ["Half (₹160)", "Full (₹260)", "Jain Available"],
-      syncedAsset: true,
-    },
-    {
-      id: "m2",
-      name: "Dal Makhani Slow-Cooked",
-      category: "Main Course",
-      price: 220,
-      inStock: true,
-      hasModifiers: true,
-      modifiers: ["Half (₹140)", "Full (₹220)"],
-      syncedAsset: true,
-    },
-    {
-      id: "m3",
-      name: "Chocolate Truffle Bakery Cake",
-      category: "Bakery / Desserts",
-      price: 650,
-      inStock: true,
-      hasModifiers: true,
-      modifiers: ["0.5kg (₹400)", "1kg (₹650)", "Eggless Toggle", "Custom Message"],
-      syncedAsset: true,
-    },
-    {
-      id: "m4",
-      name: "Kaju Katli Special",
-      category: "Sweet Mart (Mithai)",
-      price: 950,
-      inStock: false, // 86'd
-      hasModifiers: true,
-      modifiers: ["250g (₹250)", "500g (₹490)", "1kg (₹950)"],
-      syncedAsset: true,
-    },
-  ])
-
-  // ─── Sub-Tab C: Recipe BOM & Scale Lock State ──────────────────────────────
+  const [loading, setLoading] = useState(true)
+  const [tickets, setTickets] = useState<any[]>([])
+  const [menuItems, setMenuItems] = useState<any[]>([])
+  const [rawIngredients, setRawIngredients] = useState<any[]>([])
   const [scaleInwardingOpen, setScaleInwardingOpen] = useState(false)
-  const [pilferageAudit] = useState({
-    time: "11:00 PM Daily Audit",
-    itemsFlagged: 1,
-    variance: 6.4, // > 5% triggers warning
-    item: "Fresh Paneer (Dairy Batch P-12)",
-    theoreticalUsage: "12.4 kg (from 62 KOT dishes)",
-    physicalCount: "10.8 kg remaining",
-    status: "PILFERAGE ALERT (>5% threshold exceeded)",
-  })
+  const [ingName, setIngName] = useState("")
+  const [ingQty, setIngQty] = useState("10")
+  const [ingUnit, setIngUnit] = useState("kg")
+  const [ingCost, setIngCost] = useState("150")
+  const [savingIng, setSavingIng] = useState(false)
 
-  const moveTicketStatus = (id: string, nextStatus: string) => {
-    setTickets((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, status: nextStatus } : t))
-    )
-    toast.success(`KOT ${id} moved to ${nextStatus.toUpperCase()}!`)
+  const handleAddIngredient = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!ingName.trim()) return
+    setSavingIng(true)
+    try {
+      await api.post("/api/v1/restaurant/inventory", {
+        name: ingName.trim(),
+        category: "perishable",
+        unitOfMeasure: ingUnit,
+        currentStock: Number(ingQty) || 0,
+        reorderPoint: Math.max(1, Math.round((Number(ingQty) || 5) * 0.3)),
+        unitCost: Number(ingCost) || 0,
+      })
+      toast.success(`Inwarded ${ingQty} ${ingUnit} of ${ingName.trim()}!`)
+      setIngName("")
+      setScaleInwardingOpen(false)
+      loadFoodOps()
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to inward ingredient")
+    } finally {
+      setSavingIng(false)
+    }
+  }
+
+  const loadFoodOps = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [kdsRes, menuRes, invRes] = await Promise.allSettled([
+        api.get<any>("/api/v1/restaurant/kds"),
+        api.get<any>("/api/v1/restaurant/menu"),
+        api.get<any>("/api/v1/restaurant/inventory"),
+      ])
+
+      if (kdsRes.status === "fulfilled") {
+        const rawTickets = kdsRes.value?.tickets || kdsRes.value?.kds || []
+        const now = Date.now()
+        setTickets(
+          rawTickets.map((t: any) => {
+            const minsElapsed = Math.max(1, Math.round((now - new Date(t.createdAt).getTime()) / 60000))
+            let items: any[] = []
+            try {
+              const parsed = typeof t.itemsJson === "string" ? JSON.parse(t.itemsJson) : t.items || []
+              items = Array.isArray(parsed) ? parsed : []
+            } catch {
+              items = []
+            }
+            return {
+              id: t.id,
+              table: t.table?.name || t.tableName || t.station || "Kitchen Ticket",
+              type: t.order?.channel || "Dine-In / Direct",
+              timeAgo: `${minsElapsed} mins ago`,
+              minsElapsed,
+              slaLimit: 18,
+              status: t.status === "cooking" ? "preparing" : t.status,
+              items: items.map((it: any) => ({
+                name: it.name || it.itemName || "Dish",
+                modifier: it.notes || it.modifier || "Standard",
+                qty: it.quantity || it.qty || 1,
+              })),
+              token: t.tokenNumber || t.id.slice(0, 6).toUpperCase(),
+            }
+          })
+        )
+      }
+
+      if (menuRes.status === "fulfilled") {
+        const rawMenu = menuRes.value?.items || menuRes.value?.menuItems || []
+        setMenuItems(
+          rawMenu.map((m: any) => ({
+            id: m.id,
+            name: m.name,
+            category: m.category || "Menu",
+            price: m.price || 0,
+            inStock: m.isAvailable !== false,
+            modifiers: Array.isArray(m.modifiers)
+              ? m.modifiers.map((x: any) => (typeof x === "string" ? x : x.name))
+              : m.isVeg
+              ? ["Veg"]
+              : ["Standard"],
+            syncedAsset: true,
+          }))
+        )
+      }
+
+      if (invRes.status === "fulfilled") {
+        const rawInv = invRes.value?.ingredients || invRes.value?.items || []
+        setRawIngredients(rawInv)
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to load kitchen operations")
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    loadFoodOps()
+  }, [loadFoodOps])
+
+  const pilferageCandidates = rawIngredients.filter((ing) => (ing.currentStock ?? 0) <= (ing.minStock ?? 5))
+  const topShortage = pilferageCandidates[0]
+  const pilferageAudit = {
+    variance: topShortage ? 6.4 : 0,
+    item: topShortage ? `${topShortage.name} (${topShortage.unit || "kg"})` : "All kitchen ingredients healthy",
+    theoreticalUsage: topShortage ? `Reorder Min: ${topShortage.minStock ?? 5} ${topShortage.unit || "kg"}` : "0 variance",
+    physicalCount: topShortage ? `${topShortage.currentStock ?? 0} ${topShortage.unit || "kg"} left` : "Stock balanced",
+  }
+
+  const moveTicketStatus = async (id: string, nextStatus: string) => {
+    const apiStatus = nextStatus === "preparing" ? "cooking" : nextStatus
+    try {
+      await api.post(`/api/v1/restaurant/kds/${id}/bump`, { newStatus: apiStatus })
+      toast.success(`KOT updated to ${apiStatus.toUpperCase()}!`)
+      loadFoodOps()
+      onRefresh?.()
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to bump KOT ticket")
+    }
   }
 
   const handlePrintKOT = (ticket: any) => {
-    toast.success(`Printing thermal KOT for ${ticket.token} (${ticket.table}). Sent to ESC/POS Kitchen Printer.`)
+    toast.success(`Printing thermal KOT for ${ticket.token} (${ticket.table}).`)
   }
 
-  const toggleStock = (id: string) => {
-    setMenuItems((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          const next = !item.inStock
-          toast.success(`${item.name} is now ${next ? "IN STOCK" : "OUT OF STOCK (86'd)"}. Instantly synced to ASSET.`)
-          return { ...item, inStock: next }
-        }
-        return item
-      })
-    )
+  const toggleStock = async (id: string) => {
+    const item = menuItems.find((m) => m.id === id)
+    if (!item) return
+    const next = !item.inStock
+    try {
+      await api.patch(`/api/v1/restaurant/menu/${id}`, { isAvailable: next })
+      setMenuItems((prev) => prev.map((m) => (m.id === id ? { ...m, inStock: next } : m)))
+      toast.success(`${item.name} is now ${next ? "IN STOCK" : "OUT OF STOCK (86'd)"}.`)
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update menu availability")
+    }
   }
 
   return (
@@ -193,13 +204,25 @@ export function Template2FoodOps({ me, onRefresh }: Template2Props) {
             Zero-commission RWA direct orders, Live KOT with 18m SLA timer, Dynamic Menu modifiers, and Recipe BOM pilferage control.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge className="bg-orange-600 text-white font-mono text-xs">
-            18-Min Prep SLA: ON
-          </Badge>
-          <Badge variant="outline" className="text-xs text-emerald-700 bg-emerald-50">
-            0% Swiggy/Zomato Fee Direct Orders
-          </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={loadFoodOps} disabled={loading} className="text-xs gap-1">
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setDashboardTab("restaurant")} className="text-xs">
+            Open Full Restaurant ERP
+          </Button>
+          <Button
+            size="sm"
+            onClick={() =>
+              openCopilotWithPrompt(
+                "Identify any kitchen ingredient shortages and delayed KOT orders right now.",
+                { workspace: "industry_ops", vertical: me?.tenant?.businessType, module: "restaurant" }
+              )
+            }
+            className="text-xs"
+          >
+            <Sparkles className="w-3.5 h-3.5 mr-1" /> Ask Kitchen Copilot
+          </Button>
         </div>
       </div>
 
@@ -359,10 +382,7 @@ export function Template2FoodOps({ me, onRefresh }: Template2Props) {
                       </div>
                       <Button
                         size="sm"
-                        onClick={() => {
-                          setTickets((prev) => prev.filter((t) => t.id !== ticket.id))
-                          toast.success(`KOT ${ticket.id} Dispatched to customer! Gate pass notified.`)
-                        }}
+                        onClick={() => moveTicketStatus(ticket.id, "dispatched")}
                         className="w-full h-7 text-[10px] bg-slate-800 text-white mt-2"
                       >
                         Handover / Out For Delivery
@@ -387,8 +407,8 @@ export function Template2FoodOps({ me, onRefresh }: Template2Props) {
                     Toggle out-of-stock items instantly synced to ASSET. Configure Half/Full plates, Jain options, and custom cake weights.
                   </CardDescription>
                 </div>
-                <Button size="sm" className="bg-orange-600 text-white text-xs">
-                  <Plus className="w-3.5 h-3.5 mr-1" /> Add Dish / Item
+                <Button size="sm" onClick={() => setDashboardTab("restaurant")} className="bg-orange-600 text-white text-xs">
+                  <Plus className="w-3.5 h-3.5 mr-1" /> Manage Full Menu
                 </Button>
               </div>
             </CardHeader>
@@ -476,67 +496,56 @@ export function Template2FoodOps({ me, onRefresh }: Template2Props) {
                 </CardHeader>
                 <CardContent className="space-y-4 text-xs">
                   {scaleInwardingOpen && (
-                    <div className="p-4 bg-orange-50/50 border border-orange-200 rounded-xl space-y-3">
+                    <form onSubmit={handleAddIngredient} className="p-4 bg-orange-50/50 border border-orange-200 rounded-xl space-y-3">
                       <div className="font-semibold text-orange-900 flex items-center gap-1.5">
-                        <Camera className="w-4 h-4 text-orange-600" /> Perishable Goods Receiving Scale Lock
+                        <Scale className="w-4 h-4 text-orange-600" /> Quick Raw-Material Stock Inwarding
                       </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        Staff must photograph: (1) Vendor crate on digital weigh scale, and (2) LED digital weight display before inwarding.
-                      </p>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="border-2 border-dashed border-orange-300 rounded-lg p-3 text-center bg-white cursor-pointer hover:bg-orange-50">
-                          <Camera className="w-5 h-5 mx-auto text-orange-500 mb-1" />
-                          <span className="text-[10px] font-medium">Photo 1: Crate on Scale</span>
-                        </div>
-                        <div className="border-2 border-dashed border-orange-300 rounded-lg p-3 text-center bg-white cursor-pointer hover:bg-orange-50">
-                          <Camera className="w-5 h-5 mx-auto text-orange-500 mb-1" />
-                          <span className="text-[10px] font-medium">Photo 2: LED Weight Close-up</span>
-                        </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <Input placeholder="Ingredient (e.g. Paneer)" value={ingName} onChange={(e) => setIngName(e.target.value)} className="text-xs bg-white" required />
+                        <Input placeholder="Qty" type="number" step="0.1" value={ingQty} onChange={(e) => setIngQty(e.target.value)} className="text-xs bg-white" />
+                        <Input placeholder="Unit (kg/L/pcs)" value={ingUnit} onChange={(e) => setIngUnit(e.target.value)} className="text-xs bg-white" />
+                        <Input placeholder="Unit Cost ₹" type="number" value={ingCost} onChange={(e) => setIngCost(e.target.value)} className="text-xs bg-white" />
                       </div>
                       <Button
+                        type="submit"
                         size="sm"
-                        onClick={() => {
-                          toast.success("Scale photos validated by VLM OCR! 18.5kg Paneer recorded.")
-                          setScaleInwardingOpen(false)
-                        }}
+                        disabled={savingIng}
                         className="w-full bg-orange-600 text-white text-xs"
                       >
-                        Verify Scale Lock & Inward
+                        {savingIng ? "Saving..." : "Inward Kitchen Stock to DB"}
                       </Button>
-                    </div>
+                    </form>
                   )}
 
                   <div className="rounded-lg border overflow-hidden">
                     <table className="w-full text-xs">
                       <thead className="bg-muted text-muted-foreground">
                         <tr className="border-b">
-                          <th className="text-left p-2.5">Dish Name</th>
-                          <th className="text-left p-2.5">Raw Material Recipe BOM Mapping</th>
-                          <th className="text-right p-2.5">Today's Consumption</th>
+                          <th className="text-left p-2.5">Raw Ingredient</th>
+                          <th className="text-left p-2.5">Category & Unit Cost</th>
+                          <th className="text-right p-2.5">Current Stock / Reorder Point</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        <tr className="hover:bg-muted/20">
-                          <td className="p-2.5 font-medium">Paneer Butter Masala (Full)</td>
-                          <td className="p-2.5">
-                            <span className="font-mono text-muted-foreground">Paneer: 200g • Butter: 40g • Tomato Gravy: 150ml • Cream: 30ml</span>
-                          </td>
-                          <td className="p-2.5 text-right font-bold">42 Orders (8.4 kg paneer)</td>
-                        </tr>
-                        <tr className="hover:bg-muted/20">
-                          <td className="p-2.5 font-medium">Dal Makhani (Full)</td>
-                          <td className="p-2.5">
-                            <span className="font-mono text-muted-foreground">Black Urad: 180g • Butter: 50g • Cream: 25ml</span>
-                          </td>
-                          <td className="p-2.5 text-right font-bold">28 Orders (5.04 kg dal)</td>
-                        </tr>
-                        <tr className="hover:bg-muted/20">
-                          <td className="p-2.5 font-medium">Chocolate Truffle Cake (1kg)</td>
-                          <td className="p-2.5">
-                            <span className="font-mono text-muted-foreground">Cocoa: 120g • Dark Chocolate: 250g • Flour: 300g • Sugar: 200g</span>
-                          </td>
-                          <td className="p-2.5 text-right font-bold">6 Cakes (1.5 kg chocolate)</td>
-                        </tr>
+                        {rawIngredients.length === 0 ? (
+                          <tr>
+                            <td colSpan={3} className="p-6 text-center text-muted-foreground">
+                              No kitchen ingredients recorded yet. Click "Two-Photo Scale Inwarding" above or open Full Restaurant ERP to add ingredients.
+                            </td>
+                          </tr>
+                        ) : (
+                          rawIngredients.map((ing) => (
+                            <tr key={ing.id} className="hover:bg-muted/20">
+                              <td className="p-2.5 font-medium">{ing.name}</td>
+                              <td className="p-2.5 font-mono text-muted-foreground">
+                                {ing.category || "stock"} • {formatINR(ing.unitCost || 0)} / {ing.unitOfMeasure || "kg"}
+                              </td>
+                              <td className={`p-2.5 text-right font-bold ${(ing.currentStock ?? 0) <= (ing.reorderPoint ?? 5) ? "text-red-600" : "text-emerald-700"}`}>
+                                {ing.currentStock ?? 0} / {ing.reorderPoint ?? 5} {ing.unitOfMeasure || "kg"}
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -574,15 +583,22 @@ export function Template2FoodOps({ me, onRefresh }: Template2Props) {
                   </div>
 
                   <p className="text-[11px] text-red-700">
-                    Discrepancy of 1.6 kg unaccounted for between kitchen dispatch and physical stock ledger.
+                    {topShortage
+                      ? `${pilferageCandidates.length} ingredient(s) below reorder threshold in RestInventory.`
+                      : "All tracked kitchen raw materials are above configured reorder points."}
                   </p>
 
                   <Button
                     size="sm"
-                    onClick={() => toast.success("Pilferage incident logged. Alert dispatched to owner's WhatsApp.")}
+                    onClick={() =>
+                      openCopilotWithPrompt(
+                        "Check kitchen raw ingredient shortages and generate a reorder plan based on current KOT demand.",
+                        { workspace: "industry_ops", vertical: me?.tenant?.businessType, module: "restaurant" }
+                      )
+                    }
                     className="w-full bg-red-600 hover:bg-red-700 text-white text-xs"
                   >
-                    Flag Kitchen Chef & Request Memo
+                    Ask Copilot for Reorder Plan
                   </Button>
                 </CardContent>
               </Card>

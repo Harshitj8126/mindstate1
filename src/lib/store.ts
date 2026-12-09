@@ -30,6 +30,7 @@ export type DashboardTab =
   | "conversations"       // Tab #4: Unified Inbox
   | "finance_gst"         // Tab #5: Finance & Automated GST
   | "customers_loyalty"   // Universal Customer CRM, Top Spenders, Order History & Loyalty Points
+  | "os_departments"      // Cross-Department OS: Warehouses, Manufacturing, CRM Deals, HR, Projects/SLAs
   // Dynamic AI Employee Workspaces (Appears when toggled ON)
   | `ai_employee_${string}`
   // Extended / Legacy tabs
@@ -131,6 +132,18 @@ interface AppState {
   // The dashboard tab component reads these + clears them after applying.
   copilotPendingSubTab: string | null
   copilotPendingPrefill: any
+  // Global Central Copilot Drawer & Context Awareness
+  osFullMode: boolean
+  setOsFullMode: (v: boolean) => void
+  copilotDrawerOpen: boolean
+  copilotDraftPrompt: string | null
+  copilotContext: {
+    workspace?: string
+    vertical?: string
+    module?: string
+    recordId?: string
+    recordType?: string
+  } | null
   user: {
     id: string
     email: string
@@ -163,6 +176,15 @@ interface AppState {
   setCopilotPendingSubTab: (subTab: string | null) => void
   setCopilotPendingPrefill: (prefill: any) => void
   clearCopilotPending: () => void
+
+  // Global Central Copilot Drawer setters
+  setCopilotDrawerOpen: (open: boolean) => void
+  openCopilotWithPrompt: (
+    prompt?: string,
+    context?: AppState["copilotContext"]
+  ) => void
+  setCopilotContext: (context: AppState["copilotContext"]) => void
+  clearCopilotDraft: () => void
 
   // high-level navigation helpers
   goMarketing: (section?: MarketingSection) => void
@@ -238,6 +260,12 @@ export const useAppStore = create<AppState>((set) => ({
   // Phase E4 — Copilot frontend bridge
   copilotPendingSubTab: null,
   copilotPendingPrefill: null,
+  osFullMode: false,
+  setOsFullMode: (osFullMode) => set({ osFullMode }),
+  // Global Central Copilot Drawer
+  copilotDrawerOpen: false,
+  copilotDraftPrompt: null,
+  copilotContext: null,
   user: persistedAuth?.user || null,
 
   setView: (view) => set({ view }),
@@ -260,6 +288,17 @@ export const useAppStore = create<AppState>((set) => ({
   setCopilotPendingSubTab: (subTab) => set({ copilotPendingSubTab: subTab }),
   setCopilotPendingPrefill: (prefill) => set({ copilotPendingPrefill: prefill }),
   clearCopilotPending: () => set({ copilotPendingSubTab: null, copilotPendingPrefill: null }),
+
+  // Global Central Copilot Drawer setters
+  setCopilotDrawerOpen: (open) => set({ copilotDrawerOpen: open }),
+  openCopilotWithPrompt: (prompt, context) =>
+    set((state) => ({
+      copilotDrawerOpen: true,
+      copilotDraftPrompt: prompt ?? state.copilotDraftPrompt,
+      copilotContext: context ?? state.copilotContext,
+    })),
+  setCopilotContext: (context) => set({ copilotContext: context }),
+  clearCopilotDraft: () => set({ copilotDraftPrompt: null }),
 
   goMarketing: (section) => {
     clearPersistedAuth()

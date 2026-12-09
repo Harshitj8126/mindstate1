@@ -503,6 +503,25 @@ model Tenant {
   dynamicPriceRules   DynamicPriceRule[]
   ondcConfig          TenantOndcConfig?
 
+  // ─── Business OS Departments (Warehouses, Mfg, Sales CRM, HR, SLA, Projects, Finance) ───
+  warehouses              Warehouse[]
+  warehouseStocks         WarehouseStock[]
+  stockTransfers          StockTransfer[]
+  manufacturingMachines   ManufacturingMachine[]
+  machineMaintenanceLogs  MachineMaintenanceLog[]
+  workOrderQualityChecks  WorkOrderQualityCheck[]
+  salesDeals              SalesDeal[]
+  salesQuotes             SalesQuote[]
+  employeeRecords         EmployeeRecord[]
+  employeeAttendances     EmployeeAttendance[]
+  employeeLeaveRequests   EmployeeLeaveRequest[]
+  employeeAppraisals      EmployeeAppraisal[]
+  supportSlaPolicies      SupportSlaPolicy[]
+  orgProjects             OrgProject[]
+  orgProjectMilestones    OrgProjectMilestone[]
+  financeBudgets          FinanceBudget[]
+  costCenters             CostCenter[]
+
   @@index([status])
 }
 
@@ -11815,27 +11834,6 @@ model AutoServiceEstimate {
   customerName    String
   customerPhone   String
   complaints      String   // JSON: ["engine noise", "brake squeal"]
-  diagnosis       String?
-  itemsJson       String   // JSON: [{type, name, qty, unitPrice, total}]
-  laborTotal      Float    @default(0)
-  partsTotal      Float    @default(0)
-  gstAmount       Float    @default(0)
-  grandTotal      Float    @default(0)
-  status          String   @default("draft") // draft|sent|approved|rejected|converted
-  jobCardId       String?
-  validUntil      DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  vehicle         AutoVehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  @@index([tenantId, status])
-  @@index([vehicleId])
-}
-
-model AutoBay {
-  id              String   @id @default(cuid())
-  tenantId        String
-  bayNumber       String
   bayType         String   @default("general") // general|two_wheeler|four_wheeler|wash|heavy
   isActive        Boolean  @default(true)
   currentJobCardId String?
@@ -13770,4 +13768,355 @@ model TenantOndcConfig {
   updatedAt       DateTime @updatedAt
 
   tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Business OS Cross-Vertical Department Models
+// ═════════════════════════════════════════════════════════════════════════════
+
+model Warehouse {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  code        String?
+  location    String?
+  city        String?
+  isDefault   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stocks         WarehouseStock[]
+  transfersOut   StockTransfer[]  @relation("TransferFrom")
+  transfersIn    StockTransfer[]  @relation("TransferTo")
+
+  @@index([tenantId, isActive])
+}
+
+model WarehouseStock {
+  id           String   @id @default(cuid())
+  tenantId     String
+  warehouseId  String
+  itemId       String?
+  itemName     String
+  sku          String?
+  batchNumber  String?
+  serialNumber String?
+  quantity     Float    @default(0)
+  reorderPoint Float    @default(5)
+  unitCost     Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, warehouseId])
+  @@index([tenantId, itemId])
+}
+
+model StockTransfer {
+  id              String   @id @default(cuid())
+  tenantId        String
+  transferNumber  String
+  fromWarehouseId String
+  toWarehouseId   String
+  itemName        String
+  itemId          String?
+  quantity        Float
+  status          String   @default("pending") // pending|in_transit|received|cancelled
+  notes           String?
+  createdBy       String?
+  dispatchedAt    DateTime?
+  receivedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  fromWarehouse Warehouse @relation("TransferFrom", fields: [fromWarehouseId], references: [id], onDelete: Cascade)
+  toWarehouse   Warehouse @relation("TransferTo", fields: [toWarehouseId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+}
+
+model ManufacturingMachine {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  name                String
+  code                String?
+  category            String?
+  status              String   @default("operational") // operational|maintenance|down|retired
+  location            String?
+  lastMaintenanceAt   DateTime?
+  nextMaintenanceAt   DateTime?
+  hourlyCostInr       Float    @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant          Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  maintenanceLogs MachineMaintenanceLog[]
+
+  @@index([tenantId, status])
+}
+
+model MachineMaintenanceLog {
+  id           String   @id @default(cuid())
+  tenantId     String
+  machineId    String
+  type         String   @default("preventive") // preventive|breakdown|calibration
+  status       String   @default("scheduled")  // scheduled|in_progress|completed
+  scheduledAt  DateTime
+  completedAt  DateTime?
+  costInr      Float    @default(0)
+  technician   String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant  Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  machine ManufacturingMachine @relation(fields: [machineId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([machineId])
+}
+
+model WorkOrderQualityCheck {
+  id              String   @id @default(cuid())
+  tenantId        String
+  workOrderId     String
+  workOrderNumber String?
+  stage           String   @default("final") // incoming|in_process|final
+  inspectedQty    Float    @default(0)
+  passedQty       Float    @default(0)
+  rejectedQty     Float    @default(0)
+  result          String   @default("passed") // passed|conditional|failed
+  inspectorName   String?
+  defectsJson     String?
+  notes           String?
+  checkedAt       DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, workOrderId])
+  @@index([tenantId, result])
+}
+
+model SalesDeal {
+  id                String   @id @default(cuid())
+  tenantId          String
+  title             String
+  customerId        String?
+  customerName      String
+  customerPhone     String?
+  customerEmail     String?
+  stage             String   @default("qualified") // lead|qualified|proposal|negotiation|won|lost
+  valueInr          Float    @default(0)
+  probability       Int      @default(40)
+  expectedCloseDate DateTime?
+  lastContactedAt   DateTime?
+  assignedTo        String?
+  source            String?
+  notes             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quotes SalesQuote[]
+
+  @@index([tenantId, stage])
+  @@index([tenantId, lastContactedAt])
+}
+
+model SalesQuote {
+  id            String   @id @default(cuid())
+  tenantId      String
+  dealId        String?
+  quoteNumber   String
+  customerName  String
+  itemsJson     String   // JSON array of { name, qty, unitPrice, taxRate }
+  subtotal      Float    @default(0)
+  taxAmount     Float    @default(0)
+  totalAmount   Float    @default(0)
+  status        String   @default("draft") // draft|sent|accepted|rejected|converted
+  validUntil    DateTime?
+  convertedOrderId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  deal   SalesDeal? @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+}
+
+model EmployeeRecord {
+  id             String   @id @default(cuid())
+  tenantId       String
+  name           String
+  email          String?
+  phone          String?
+  department     String   @default("operations")
+  designation    String?
+  employmentType String   @default("full_time") // full_time|part_time|contract
+  shiftName      String?
+  monthlySalary  Float    @default(0)
+  status         String   @default("active") // active|onboarding|on_leave|inactive
+  joinedAt       DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant        Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  attendances   EmployeeAttendance[]
+  leaveRequests EmployeeLeaveRequest[]
+  appraisals    EmployeeAppraisal[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, department])
+}
+
+model EmployeeAttendance {
+  id         String   @id @default(cuid())
+  tenantId   String
+  employeeId String
+  date       String   // YYYY-MM-DD
+  status     String   @default("present") // present|absent|half_day|late|leave
+  checkInAt  DateTime?
+  checkOutAt DateTime?
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee EmployeeRecord @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, employeeId, date])
+  @@index([tenantId, date])
+}
+
+model EmployeeLeaveRequest {
+  id          String   @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  leaveType   String   @default("casual") // casual|sick|earned|unpaid
+  fromDate    String   // YYYY-MM-DD
+  toDate      String   // YYYY-MM-DD
+  days        Float    @default(1)
+  reason      String?
+  status      String   @default("pending") // pending|approved|rejected
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee EmployeeRecord @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+}
+
+model EmployeeAppraisal {
+  id           String   @id @default(cuid())
+  tenantId     String
+  employeeId   String
+  period       String   // e.g. "2026-Q4"
+  rating       Float    @default(4.0)
+  goalsSummary String?
+  feedback     String?
+  reviewerName String?
+  createdAt    DateTime @default(now())
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee EmployeeRecord @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, employeeId])
+}
+
+model SupportSlaPolicy {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  priority              String   // low|medium|high|urgent
+  firstResponseMinutes  Int      @default(30)
+  resolutionMinutes     Int      @default(480)
+  escalateToRole        String?  @default("owner")
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, priority])
+}
+
+model OrgProject {
+  id           String   @id @default(cuid())
+  tenantId     String
+  title        String
+  department   String   @default("operations")
+  ownerName    String?
+  status       String   @default("active") // planning|active|on_hold|completed
+  budgetInr    Float    @default(0)
+  spentInr     Float    @default(0)
+  startDate    DateTime @default(now())
+  dueDate      DateTime?
+  description  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant     Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  milestones OrgProjectMilestone[]
+
+  @@index([tenantId, status])
+}
+
+model OrgProjectMilestone {
+  id          String   @id @default(cuid())
+  tenantId    String
+  projectId   String
+  title       String
+  ownerName   String?
+  status      String   @default("pending") // pending|in_progress|completed
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project OrgProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, projectId])
+}
+
+model FinanceBudget {
+  id             String   @id @default(cuid())
+  tenantId       String
+  department     String
+  period         String   // e.g. "2026-12" or "2026-Q4"
+  allocatedInr   Float    @default(0)
+  spentInr       Float    @default(0)
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, department, period])
+  @@index([tenantId, period])
+}
+
+model CostCenter {
+  id          String   @id @default(cuid())
+  tenantId    String
+  code        String
+  name        String
+  department  String   @default("operations")
+  budgetLimit Float    @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
 }

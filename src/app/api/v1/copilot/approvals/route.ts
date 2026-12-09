@@ -14,11 +14,10 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const status = url.searchParams.get("status") || "pending"
   try {
+    const where: any = { tenantId: ctx.tenant.id }
+    if (status !== "all") where.status = status
     const approvals = await db.copilotPendingApproval.findMany({
-      where: {
-        tenantId: ctx.tenant.id,
-        status,
-      },
+      where,
       orderBy: { createdAt: "desc" },
       take: 20,
     })

@@ -257,7 +257,7 @@ export function AICopilotTab({ me, onRefresh }: { me: MeResponse; onRefresh: () 
         setMessages((prev) => [...prev, {
           id: data.messageId, role: "assistant", content: data.response,
           intent: data.intent, plan: data.plan, actionsTaken: data.actionsTaken,
-          reasoningTrace: data.reasoningTrace, feedback: null,
+          reasoningTrace: data.reasoningTrace ?? null, feedback: null,
           followUpSuggestions: data.followUpSuggestions || [], createdAt: new Date().toISOString(),
         }])
         loadSessions()
@@ -289,6 +289,11 @@ export function AICopilotTab({ me, onRefresh }: { me: MeResponse; onRefresh: () 
         command: text,
         sessionId: sessionId ?? undefined,
         modality: "text",
+        workspaceContext: {
+          workspace: "ai_command_center",
+          vertical: me?.tenant?.businessType || "retail",
+          module: "ai_copilot",
+        },
       })
       if (res.sessionId) setSessionId(res.sessionId)
       const assistantMsg: Message = {
@@ -298,7 +303,7 @@ export function AICopilotTab({ me, onRefresh }: { me: MeResponse; onRefresh: () 
         intent: res.intent,
         plan: res.plan,
         actionsTaken: res.actionsTaken,
-        reasoningTrace: res.reasoningTrace,
+        reasoningTrace: res.reasoningTrace ?? null,
         feedback: null,
         followUpSuggestions: res.followUpSuggestions || [],
         createdAt: new Date().toISOString(),
@@ -650,7 +655,7 @@ function ChatArea({
           <EmptyState suggestions={suggestions} onSuggestionClick={onSuggestionClick} />
         )}
         {messages.map((m) => (
-          <MessageBubble key={m.id} message={m} onFeedback={onFeedback} />
+          <MessageBubble key={m.id} message={m} onFeedback={onFeedback} onSuggestionClick={onSuggestionClick} />
         ))}
         {loading && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -747,7 +752,15 @@ function EmptyState({ suggestions, onSuggestionClick }: { suggestions: string[];
 
 // ─── Message Bubble ──────────────────────────────────────────────────────────
 
-function MessageBubble({ message, onFeedback }: { message: Message; onFeedback: (id: string, feedback: "up" | "down") => void }) {
+function MessageBubble({
+  message,
+  onFeedback,
+  onSuggestionClick,
+}: {
+  message: Message
+  onFeedback: (id: string, feedback: "up" | "down") => void
+  onSuggestionClick?: (s: string) => void
+}) {
   const [showReasoning, setShowReasoning] = useState(false)
   const [showActions, setShowActions] = useState(false)
 
@@ -831,7 +844,7 @@ function MessageBubble({ message, onFeedback }: { message: Message; onFeedback: 
                   <button
                     key={s}
                     className="text-xs px-2 py-0.5 border rounded-full hover:bg-accent"
-                    onClick={() => {/* the parent ChatArea sends this; for simplicity, set as input */}}
+                    onClick={() => onSuggestionClick?.(s)}
                   >
                     {s}
                   </button>
@@ -915,6 +928,37 @@ function SettingsDialog({
   const [newPersona, setNewPersona] = useState("")
   const [newPersonaCategory, setNewPersonaCategory] = useState("tone")
   const [creating, setCreating] = useState(false)
+  const [memories, setMemories] = useState<Array<{ id: string; skillSlug: string; facts: Record<string, any>; meta?: { layer?: string; module?: string; verified?: boolean } }>>([])
+  const [budget, setBudget] = useState<{ monthlyTokenCap: number; tokensUsedThisMonth: number } | null>(null)
+  const [learningPairsCount, setLearningPairsCount] = useState(0)
+
+  const loadMemoryAndBudget = useCallback(async () => {
+    try {
+      const [memRes, budgetRes] = await Promise.all([
+        api.get<{ memories: any[]; learningPairsCount?: number }>("/api/v1/ai-copilot/memory"),
+        api.get<{ budget: { monthlyTokenCap: number; tokensUsedThisMonth: number } }>("/api/v1/ai-copilot/budget"),
+      ])
+      setMemories(memRes.memories || [])
+      setLearningPairsCount(memRes.learningPairsCount || 0)
+      if (budgetRes.budget) setBudget(budgetRes.budget)
+    } catch {
+      // non-fatal
+    }
+  }, [])
+
+  useEffect(() => {
+    if (open) loadMemoryAndBudget()
+  }, [open, loadMemoryAndBudget])
+
+  const deleteMemoryEntry = async (skillSlug: string) => {
+    try {
+      await api.delete(`/api/v1/ai-copilot/memory?skillSlug=${encodeURIComponent(skillSlug)}`)
+      toast.success(`Removed memory for ${skillSlug}`)
+      loadMemoryAndBudget()
+    } catch {
+      toast.error("Failed to remove memory")
+    }
+  }
 
   const createDirective = async () => {
     if (!newDirective.trim()) return
@@ -1058,6 +1102,51 @@ function SettingsDialog({
                     <p className="text-sm truncate">{p.overrideText}</p>
                     <Badge variant="outline" className="text-xs mt-0.5">{p.category}</Badge>
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Central Memory & Token Budget section */}
+        <div className="space-y-3 pt-4 border-t">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <span>Central Memory</span>
+              <Badge variant="secondary">{memories.length}</Badge>
+              {learningPairsCount > 0 && (
+                <Badge variant="outline" className="text-xs">{learningPairsCount} learned corrections</Badge>
+              )}
+            </h3>
+            {budget && (
+              <span className="text-xs text-muted-foreground">
+                Budget: {budget.tokensUsedThisMonth.toLocaleString()} / {budget.monthlyTokenCap.toLocaleString()} tokens
+              </span>
+            )}
+          </div>
+          {memories.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-3">
+              No durable organization facts stored yet. Facts learned from verified tool executions appear here.
+            </p>
+          ) : (
+            <div className="space-y-1.5 max-h-44 overflow-y-auto">
+              {memories.map((m) => (
+                <div key={m.id} className="flex items-center justify-between gap-2 p-2 border rounded-md text-xs">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono font-medium truncate">{m.skillSlug}</span>
+                      {m.meta?.layer && <Badge variant="outline" className="text-[10px]">{m.meta.layer}</Badge>}
+                      {m.meta?.module && <Badge variant="secondary" className="text-[10px]">{m.meta.module}</Badge>}
+                    </div>
+                    <p className="text-muted-foreground truncate mt-0.5">{JSON.stringify(m.facts)}</p>
+                  </div>
+                  <button
+                    onClick={() => deleteMemoryEntry(m.skillSlug)}
+                    className="p-1 text-muted-foreground hover:text-red-600 shrink-0"
+                    title="Delete memory"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               ))}
             </div>

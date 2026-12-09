@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
 import { getAuthContext, json, errorResponse } from "@/lib/api-helpers"
+import { isVerticalMatch } from "@/lib/plans"
 import { getKdsQueue, type KdsStation, type KdsTicketStatus } from "@/lib/restaurant-erp/kds-service"
 
 export const runtime = "nodejs"
@@ -10,7 +11,7 @@ export const maxDuration = 15
 export async function GET(req: NextRequest) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
-  if (ctx.tenant.businessType !== "restaurant") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "restaurant")) {
     return errorResponse("Restaurant module is only available for restaurant businesses", 403)
   }
 

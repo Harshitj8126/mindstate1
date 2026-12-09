@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   ShoppingBag,
   Share2,
@@ -29,6 +29,7 @@ import {
   Phone,
   DollarSign,
   Clock,
+  RefreshCw,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -39,7 +40,9 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter
 } from "@/components/ui/dialog"
 import { toast } from "sonner"
+import { api } from "@/lib/api-client"
 import { formatINR } from "@/lib/plans"
+import { useAppStore } from "@/lib/store"
 
 interface Template4Props {
   me: any
@@ -47,64 +50,13 @@ interface Template4Props {
 }
 
 export function Template4D2cOps({ me, onRefresh }: Template4Props) {
+  const { openCopilotWithPrompt, setDashboardTab } = useAppStore()
   const [activeSubTab, setActiveSubTab] = useState("web-orders")
+  const [loading, setLoading] = useState(true)
+  const [creatingOrder, setCreatingOrder] = useState(false)
 
   // ─── Sub-Tab A: Web Orders & Direct Booking ────────────────────────────────
-  const [webOrders, setWebOrders] = useState<any[]>([
-    {
-      id: "WEB-9021",
-      customer: "Ananya Deshmukh",
-      phone: "+91 98201 44812",
-      address: "Tower B - Flat 402, Lodha Park, Worli",
-      city: "Mumbai - 400018",
-      items: [
-        { name: "Copper Peptide Anti-Aging Serum (30ml)", qty: 1, price: 1850 },
-        { name: "Hydrating Ceramide Barrier Cream (50g)", qty: 1, price: 1050 },
-      ],
-      totalAmount: 2900,
-      paymentMethod: "Prepaid UPI",
-      paymentStatus: "Paid",
-      fulfillmentStatus: "New Order",
-      courier: "Delhivery Surface",
-      awb: "PENDING",
-      createdAt: "10 mins ago",
-    },
-    {
-      id: "WEB-9018",
-      customer: "Vikramaditya Rao",
-      phone: "+91 98450 11982",
-      address: "Tower 4, Apt 1102, Prestige Shantiniketan, Whitefield",
-      city: "Bengaluru - 560048",
-      items: [
-        { name: "Broad Spectrum Tinted Sunscreen SPF 50+", qty: 2, price: 950 },
-      ],
-      totalAmount: 1900,
-      paymentMethod: "Cash on Delivery (COD)",
-      paymentStatus: "Pending",
-      fulfillmentStatus: "Packing & Quality Check",
-      courier: "Shadowfax Express",
-      awb: "SFX9920148",
-      createdAt: "1 hour ago",
-    },
-    {
-      id: "WEB-8994",
-      customer: "Sanya Malhotra",
-      phone: "+91 97110 33419",
-      address: "D-14, Ground Floor, Vasant Vihar",
-      city: "New Delhi - 110057",
-      items: [
-        { name: "Vitamin C 15% Glow Booster (30ml)", qty: 1, price: 1100 },
-        { name: "Gentle Lipid Cleanser (150ml)", qty: 1, price: 400 },
-      ],
-      totalAmount: 1500,
-      paymentMethod: "Prepaid UPI",
-      paymentStatus: "Paid",
-      fulfillmentStatus: "Dispatched",
-      courier: "Shiprocket / Bluedart",
-      awb: "BD99482110",
-      createdAt: "Yesterday, 4:30 PM",
-    },
-  ])
+  const [webOrders, setWebOrders] = useState<any[]>([])
 
   // Create Order Dialog State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
@@ -115,8 +67,131 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
   const [selectedProduct, setSelectedProduct] = useState("Copper Peptide Serum (₹1,850)")
   const [newPaymentMode, setNewPaymentMode] = useState("Prepaid UPI")
 
+  const [channels, setChannels] = useState<any[]>([])
+  const [warehousesCount, setWarehousesCount] = useState(0)
+  const [societies, setSocieties] = useState<any[]>([])
+  const [ndrDisputes, setNdrDisputes] = useState<any[]>([])
+
+  const loadD2cData = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [ordersRes, connRes, whRes, delivRes, custRes] = await Promise.allSettled([
+        api.get<any>("/api/v1/order-events?limit=30"),
+        api.get<any>("/api/v1/integrations/connections"),
+        api.get<any>("/api/v1/os/warehouses"),
+        api.get<any>("/api/v1/delivery/list?limit=50"),
+        api.get<any>("/api/v1/customers?limit=50"),
+      ])
+
+      if (ordersRes.status === "fulfilled") {
+        const events = ordersRes.value?.orderEvents || []
+        setWebOrders(
+          events.map((ev: any) => {
+            let items: any[] = []
+            try {
+              const parsed = typeof ev.items === "string" ? JSON.parse(ev.items) : ev.items || []
+              items = Array.isArray(parsed) ? parsed : []
+            } catch {
+              items = []
+            }
+            const fStatus =
+              ev.status === "completed" || ev.status === "dispatched"
+                ? ev.status === "dispatched" ? "Dispatched" : "Delivered / Complete"
+                : ev.status === "packed"
+                ? "Ready for Dispatch"
+                : "New Order"
+            return {
+              id: ev.id.slice(0, 10).toUpperCase(),
+              rawId: ev.id,
+              customer: ev.customerName || ev.customer?.name || "Web Customer",
+              phone: ev.customerPhone || ev.customer?.phone || "Protected",
+              address: ev.channel ? `Channel: ${ev.channel}` : "Web Order",
+              city: ev.status || "confirmed",
+              items: items.length > 0 ? items : [{ name: "Order Items", qty: 1, price: ev.totalAmount || 0 }],
+              totalAmount: ev.totalAmount || 0,
+              paymentMethod: ev.paymentMode === "upi" ? "Prepaid UPI" : ev.paymentMode || "Direct",
+              paymentStatus: ev.paymentStatus === "paid" ? "Paid" : "Pending",
+              fulfillmentStatus: fStatus,
+              courier: "Direct / Delivery Hub",
+              awb: ev.upiReference || "PENDING",
+              createdAt: new Date(ev.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" }),
+            }
+          })
+        )
+      }
+
+      if (connRes.status === "fulfilled") {
+        const list = connRes.value?.connections || connRes.value || []
+        if (Array.isArray(list) && list.length > 0) {
+          setChannels(
+            list.map((c: any) => ({
+              id: c.id,
+              name: c.name || c.provider,
+              type: c.category || "Integration",
+              status: c.status === "connected" || c.isActive ? "Connected" : "Connect",
+              skus: c.syncedCount || 0,
+              lastSync: c.lastSyncAt ? new Date(c.lastSyncAt).toLocaleDateString("en-IN") : "Configured",
+              icon: "🔗",
+            }))
+          )
+        } else {
+          setChannels([])
+        }
+      }
+
+      if (whRes.status === "fulfilled") {
+        setWarehousesCount(whRes.value?.warehouses?.length || 0)
+      }
+
+      if (delivRes.status === "fulfilled") {
+        const deliveries = delivRes.value?.deliveries || []
+        setNdrDisputes(
+          deliveries
+            .filter((d: any) => d.status === "cancelled" || d.status === "failed" || d.status === "en_route")
+            .slice(0, 20)
+            .map((d: any) => ({
+              id: d.trackingNumber || d.id.slice(0, 8).toUpperCase(),
+              customer: d.recipientName || d.customerPhone || "Delivery Order",
+              carrier: d.provider || "Direct Runner",
+              fakeCourierReason: d.notes || `Delivery status: ${d.status}`,
+              actualResidentState: d.dropAddress || "Logged in DeliveryTracker",
+              status: d.status,
+            }))
+        )
+      }
+
+      if (custRes.status === "fulfilled") {
+        const custs = custRes.value?.customers || (Array.isArray(custRes.value) ? custRes.value : [])
+        const segmentMap = new Map<string, { count: number; totalLtv: number }>()
+        for (const c of custs) {
+          const seg = c.segment || "general"
+          const prev = segmentMap.get(seg) || { count: 0, totalLtv: 0 }
+          segmentMap.set(seg, { count: prev.count + 1, totalLtv: prev.totalLtv + (c.lifetimeValue || 0) })
+        }
+        setSocieties(
+          Array.from(segmentMap.entries()).map(([seg, stats], idx) => ({
+            id: `seg-${idx}`,
+            name: `Cluster: ${seg.toUpperCase()}`,
+            flats: stats.count,
+            avgFlatValue: formatINR(stats.count > 0 ? Math.round(stats.totalLtv / stats.count) : 0),
+            demographic: `${stats.count} CRM customers • Total LTV ${formatINR(Math.round(stats.totalLtv))}`,
+            groupBuyStatus: `${stats.count} reachable profiles`,
+          }))
+        )
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to load D2C hub")
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    loadD2cData()
+  }, [loadD2cData])
+
   const webStoreUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/asset/${me?.tenant?.id ? "store" : "auraglow"}`
+    ? `${window.location.origin}/asset/${me?.tenant?.slug || "store"}`
     : "https://mindstate.in/asset/store"
 
   const handleCopyStoreLink = () => {
@@ -124,7 +199,7 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
     toast.success("Web Storefront & Booking link copied to clipboard!")
   }
 
-  const handleCreateOrder = (e: React.FormEvent) => {
+  const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newCustName || !newCustPhone) {
       toast.error("Please enter customer name and phone")
@@ -132,124 +207,61 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
     }
 
     const price = selectedProduct.includes("1,850") ? 1850 : selectedProduct.includes("950") ? 950 : 1050
-    const newOrder = {
-      id: `WEB-${Math.floor(1000 + Math.random() * 9000)}`,
-      customer: newCustName,
-      phone: newCustPhone,
-      address: newCustAddress || "Direct Web Booking",
-      city: newCustCity || "Local",
-      items: [{ name: selectedProduct.split(" (")[0], qty: 1, price }],
-      totalAmount: price,
-      paymentMethod: newPaymentMode,
-      paymentStatus: newPaymentMode.includes("Prepaid") ? "Paid" : "Pending",
-      fulfillmentStatus: "New Order",
-      courier: "Delhivery Surface",
-      awb: "PENDING",
-      createdAt: "Just now",
+    setCreatingOrder(true)
+    try {
+      await api.post("/api/v1/order-events", {
+        customerName: newCustName,
+        customerPhone: newCustPhone,
+        items: [{ name: selectedProduct.split(" (")[0], qty: 1, price }],
+        totalAmount: price,
+        channel: "widget",
+        status: "completed",
+      })
+      toast.success("Web Order saved to database!")
+      setIsCreateModalOpen(false)
+      setNewCustName("")
+      setNewCustPhone("")
+      setNewCustAddress("")
+      setNewCustCity("")
+      loadD2cData()
+      onRefresh?.()
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to create order")
+    } finally {
+      setCreatingOrder(false)
     }
-
-    setWebOrders([newOrder, ...webOrders])
-    toast.success(`Web Order ${newOrder.id} booked successfully!`)
-    setIsCreateModalOpen(false)
-    setNewCustName("")
-    setNewCustPhone("")
-    setNewCustAddress("")
-    setNewCustCity("")
   }
 
-  const handlePackOrder = (id: string) => {
-    setWebOrders((prev) =>
-      prev.map((o) =>
-        o.id === id
-          ? {
-              ...o,
-              fulfillmentStatus: "Ready for Dispatch",
-              awb: `DEL${Math.floor(10000000 + Math.random() * 90000000)}`,
-            }
-          : o
-      )
-    )
-    toast.success(`Order ${id} packed! AWB shipping label generated.`)
+  const handlePackOrder = async (rawId: string, displayId: string) => {
+    try {
+      await api.patch("/api/v1/order-events", { id: rawId, status: "packed", orderState: "packed" })
+      toast.success(`Order ${displayId} marked packed in database!`)
+      loadD2cData()
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update order")
+    }
   }
 
-  const handleDispatchOrder = (id: string) => {
-    setWebOrders((prev) =>
-      prev.map((o) => (o.id === id ? { ...o, fulfillmentStatus: "Dispatched" } : o))
-    )
-    toast.success(`Order ${id} dispatched with courier! Tracking link sent to customer on WhatsApp.`)
+  const handleDispatchOrder = async (rawId: string, displayId: string) => {
+    try {
+      await api.patch("/api/v1/order-events", { id: rawId, status: "dispatched", orderState: "dispatched" })
+      toast.success(`Order ${displayId} marked dispatched!`)
+      loadD2cData()
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to dispatch order")
+    }
   }
-
-  // ─── Sub-Tab B: Omni-Channel Sync ──────────────────────────────────────────
-  const [channels] = useState<any[]>([
-    { id: "shopify", name: "Shopify Store", type: "Storefront", status: "Connected", skus: 84, lastSync: "12 mins ago", icon: "🛍️" },
-    { id: "woocommerce", name: "WooCommerce", type: "Storefront", status: "Connect", skus: 0, lastSync: "Never", icon: "🌐" },
-    { id: "amazon", name: "Amazon India Seller", type: "Marketplace", status: "Connected", skus: 42, lastSync: "1 hour ago", icon: "📦" },
-    { id: "shiprocket", name: "Shiprocket API", type: "Logistics", status: "Connected", skus: 0, lastSync: "Real-time", icon: "🚀" },
-    { id: "delhivery", name: "Delhivery Direct", type: "Logistics", status: "Connect", skus: 0, lastSync: "Never", icon: "🚚" },
-    { id: "razorpay", name: "Razorpay Standard", type: "Payment", status: "Connected", skus: 0, lastSync: "Active", icon: "💳" },
-  ])
-
-  // ─── Sub-Tab C: RWA Targeting Map ──────────────────────────────────────────
-  const [societies] = useState<any[]>([
-    {
-      id: "soc-1",
-      name: "Lodha Park (Worli, Mumbai)",
-      flats: 1450,
-      avgFlatValue: "₹5.5 Cr+",
-      demographic: "High LTV, Pet Owners & Families with Kids",
-      sampleDropsActive: true,
-      groupBuyStatus: "12 / 15 Orders (4h 12m left)",
-    },
-    {
-      id: "soc-2",
-      name: "Prestige Shantiniketan (Bengaluru)",
-      flats: 2800,
-      avgFlatValue: "₹2.2 Cr+",
-      demographic: "Tech Execs, Families with Kids, Coffee Lovers",
-      sampleDropsActive: true,
-      groupBuyStatus: "18 / 15 Orders (UNLOCKED 25% OFF)",
-    },
-    {
-      id: "soc-3",
-      name: "Amanora Park Town (Hadapsar, Pune)",
-      flats: 3200,
-      avgFlatValue: "₹1.6 Cr+",
-      demographic: "Young Couples, Fitness & Organic Enthusiasts",
-      sampleDropsActive: false,
-      groupBuyStatus: "Starting Tomorrow",
-    },
-  ])
-
-  // ─── Sub-Tab D: RTO & NDR Shield ───────────────────────────────────────────
-  const [ndrDisputes] = useState<any[]>([
-    {
-      id: "NDR-9921",
-      customer: "Kavita Singhania (Order #D2C-8812)",
-      phone: "+91 98*** **412",
-      carrier: "Delhivery Surface",
-      fakeCourierReason: "Customer unavailable / Gate closed",
-      actualResidentState: "Resident was at home (RWA Gate confirmed courier never entered)",
-      autoDisputeSent: true,
-      status: "Dispute Won (Re-attempting today)",
-    },
-    {
-      id: "NDR-9925",
-      customer: "Rahul Deshmukh (Order #D2C-8830)",
-      phone: "+91 99*** **780",
-      carrier: "Shadowfax Express",
-      fakeCourierReason: "Customer address untraceable",
-      actualResidentState: "Tower C Flat 502 exists and resident active on ASSET",
-      autoDisputeSent: true,
-      status: "3-Sec NDR Trap Triggered",
-    },
-  ])
 
   const handleConnectChannel = (ch: any) => {
-    toast.success(`1-Click OAuth flow launched for ${ch.name}!`)
+    setDashboardTab("integrations")
+    toast.info(`Configure ${ch.name} inside Integrations & API Keys`)
   }
 
   const handleLaunchSampleDrop = (soc: any) => {
-    toast.success(`Physical Doorstep Sample Drop approved for ${soc.name} (₹30/flat). Dispatched with morning milk wave!`)
+    openCopilotWithPrompt(
+      `Plan a targeted campaign for ${soc.name} (${soc.flats} customers, avg LTV ${soc.avgFlatValue}).`,
+      { workspace: "industry_ops", vertical: me?.tenant?.businessType, module: "marketing" }
+    )
   }
 
   return (
@@ -270,13 +282,28 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
             Manage incoming web orders & bookings, sync external channels, run RWA cluster drops, and eliminate fake courier returns.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge className="bg-indigo-600 text-white font-mono text-xs">
-            Web Booking: ACTIVE
-          </Badge>
-          <Badge variant="outline" className="text-xs text-emerald-700 bg-emerald-50">
-            NDR Shield: 3-Sec
-          </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={loadD2cData} disabled={loading} className="text-xs gap-1">
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setDashboardTab("os_departments")} className="text-xs">
+            Departments OS ({warehousesCount} WH)
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setDashboardTab("msme")} className="text-xs">
+            Mfg / D2C ERP
+          </Button>
+          <Button
+            size="sm"
+            onClick={() =>
+              openCopilotWithPrompt(
+                "Analyze recent D2C web orders, warehouse stock levels, and active sales pipeline.",
+                { workspace: "industry_ops", vertical: me?.tenant?.businessType, module: "d2c" }
+              )
+            }
+            className="text-xs bg-indigo-600 text-white"
+          >
+            <Sparkles className="w-3.5 h-3.5 mr-1" /> Ask Copilot
+          </Button>
         </div>
       </div>
 
@@ -371,7 +398,13 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {webOrders.map((ord) => (
+                    {webOrders.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                          No web or widget orders recorded yet. Click "Create Manual Order" to add your first order.
+                        </td>
+                      </tr>
+                    ) : webOrders.map((ord) => (
                       <tr key={ord.id} className="hover:bg-muted/20 transition-colors">
                         <td className="p-3">
                           <div className="font-mono font-bold text-foreground">{ord.id}</div>
@@ -432,7 +465,7 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
                           {ord.fulfillmentStatus === "New Order" && (
                             <Button
                               size="sm"
-                              onClick={() => handlePackOrder(ord.id)}
+                              onClick={() => handlePackOrder(ord.rawId || ord.id, ord.id)}
                               className="h-7 text-[11px] bg-brand text-brand-foreground hover:bg-brand/90 gap-1"
                             >
                               <Package className="w-3 h-3" /> Pack & AWB
@@ -441,7 +474,7 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
                           {ord.fulfillmentStatus === "Ready for Dispatch" && (
                             <Button
                               size="sm"
-                              onClick={() => handleDispatchOrder(ord.id)}
+                              onClick={() => handleDispatchOrder(ord.rawId || ord.id, ord.id)}
                               className="h-7 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
                             >
                               <Truck className="w-3 h-3" /> Handover Courier
@@ -482,7 +515,11 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {channels.map((ch) => (
+                {channels.length === 0 ? (
+                  <div className="col-span-full p-6 text-center text-xs text-muted-foreground border rounded-xl">
+                    No external channels connected yet. Open Integrations & API Keys to connect Shopify, WooCommerce, Webhooks, or Couriers.
+                  </div>
+                ) : channels.map((ch) => (
                   <div key={ch.id} className="p-4 rounded-xl border bg-card/60 flex flex-col justify-between space-y-3">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2.5">
@@ -554,13 +591,17 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {societies.map((soc) => (
+                {societies.length === 0 ? (
+                  <div className="col-span-full p-6 text-center text-xs text-muted-foreground border rounded-xl">
+                    No customer segment clusters yet. Create orders or customers to auto-populate locality & segment clusters.
+                  </div>
+                ) : societies.map((soc) => (
                   <div key={soc.id} className="p-4 rounded-xl border bg-card/60 flex flex-col justify-between space-y-3">
                     <div>
                       <div className="font-bold text-sm text-foreground">{soc.name}</div>
                       <div className="flex items-center gap-2 text-xs mt-1">
-                        <Badge variant="secondary" className="font-mono text-[10px]">{soc.flats} Flats</Badge>
-                        <Badge className="bg-emerald-600 text-white text-[10px]">{soc.avgFlatValue}</Badge>
+                        <Badge variant="secondary" className="font-mono text-[10px]">{soc.flats} Customers</Badge>
+                        <Badge className="bg-emerald-600 text-white text-[10px]">Avg {soc.avgFlatValue}</Badge>
                       </div>
                       <p className="text-[11px] text-muted-foreground mt-2">
                         {soc.demographic}
@@ -569,7 +610,7 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
 
                     <div className="p-2.5 bg-muted/40 rounded-lg space-y-1 text-xs">
                       <div className="flex items-center justify-between text-[11px] text-indigo-800 font-semibold">
-                        <span className="flex items-center gap-1"><Timer className="w-3.5 h-3.5 text-indigo-600" /> Society Group-Buy</span>
+                        <span className="flex items-center gap-1"><Timer className="w-3.5 h-3.5 text-indigo-600" /> Reachable Audience</span>
                       </div>
                       <div className="text-[11px] font-medium text-foreground">{soc.groupBuyStatus}</div>
                     </div>
@@ -580,7 +621,7 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
                         onClick={() => handleLaunchSampleDrop(soc)}
                         className="flex-1 text-[11px] h-8 bg-indigo-600 hover:bg-indigo-700 text-white"
                       >
-                        <Gift className="w-3 h-3 mr-1" /> Doorstep Drop (₹30)
+                        <Gift className="w-3 h-3 mr-1" /> Plan Campaign via Copilot
                       </Button>
                     </div>
                   </div>
@@ -619,7 +660,13 @@ export function Template4D2cOps({ me, onRefresh }: Template4Props) {
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {ndrDisputes.map((ndr) => (
+                        {ndrDisputes.length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="p-6 text-center text-muted-foreground">
+                              No active delivery exceptions or failed courier attempts logged.
+                            </td>
+                          </tr>
+                        ) : ndrDisputes.map((ndr) => (
                           <tr key={ndr.id} className="hover:bg-muted/20">
                             <td className="p-2.5 font-medium">
                               <span className="font-mono text-red-700 font-bold">{ndr.id}</span>

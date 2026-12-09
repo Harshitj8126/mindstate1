@@ -32,6 +32,70 @@ const zaiInstances = new Map<string, any>() // tenantId → ZAI instance (per-te
 // triage-service.ts, abandoned-cart-service.ts recovery AI) can use the
 // same per-tenant ZAI instance + key resolution logic. The export was added
 // in Phase 4 — keep it backward-compatible (no behaviour change).
+const GEMINI_OPENAI_BASE_URL =
+  process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai"
+
+function getGeminiApiKey(): string | null {
+  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY
+  return key && key.trim().length > 0 ? key.trim() : null
+}
+
+function createGeminiClient(apiKey: string) {
+  return {
+    chat: {
+      completions: {
+        create: async (rawBody: any) => {
+          const {
+            thinking: _ignoredThinking,
+            stream_options: _ignoredStreamOpts,
+            model,
+            messages,
+            ...rest
+          } = rawBody || {}
+          const resolvedModel =
+            !model || String(model).startsWith("glm-")
+              ? process.env.GEMINI_MODEL || "gemini-2.5-flash"
+              : model
+
+          const sanitizedMessages = Array.isArray(messages)
+            ? messages.map((m: any) => ({
+                ...m,
+                content: m?.content === null || m?.content === undefined ? "" : m.content,
+              }))
+            : messages
+
+          const payload: Record<string, any> = {
+            ...rest,
+            model: resolvedModel,
+            messages: sanitizedMessages,
+          }
+
+          const res = await fetch(`${GEMINI_OPENAI_BASE_URL}/chat/completions`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify(payload),
+          })
+
+          if (!res.ok) {
+            const errText = await res.text().catch(() => res.statusText)
+            const err: any = new Error(`Gemini API HTTP ${res.status}: ${errText.slice(0, 300)}`)
+            err.status = res.status
+            throw err
+          }
+
+          if (payload.stream) {
+            return res.body
+          }
+          return res.json()
+        },
+      },
+    },
+  }
+}
+
 export async function getZai(tenantId?: string) {
   // If tenantId provided, try per-tenant key lookup
   if (tenantId) {
@@ -53,6 +117,11 @@ export async function getZai(tenantId?: string) {
     } catch (e) {
       console.warn(`[ai] Per-tenant key lookup failed for tenant ${tenantId}, falling back to shared key:`, e)
     }
+  }
+  // Prefer GEMINI_API_KEY OpenAI-compatible bridge when configured in .env
+  const geminiKey = getGeminiApiKey()
+  if (geminiKey) {
+    return createGeminiClient(geminiKey) as any
   }
   // Fallback to shared .z-ai-config key (backward compatibility)
   if (!zaiInstance) {

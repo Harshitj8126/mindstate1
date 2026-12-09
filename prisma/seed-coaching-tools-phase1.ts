@@ -14,7 +14,7 @@ const phase1Tools = [
     slug: "coaching.create_exam_paper",
     name: "Create Exam Paper",
     description: "Create a new exam with question paper for a coaching batch. Specify batchId, subject, examDate, totalMarks, durationMinutes, questionPaperJson (array of {questionId, marks, negativeMarks}). Exam starts in 'draft' status.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -46,7 +46,7 @@ const phase1Tools = [
     slug: "coaching.grade_attempt",
     name: "Auto-Grade Attempt",
     description: "Auto-grade a student's submitted attempt by comparing each answer to the question's correct answer key. For MCQ, exact match → +marks; wrong → -negativeMarks. Subjective answers are flagged for manual grading.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -69,7 +69,7 @@ const phase1Tools = [
     slug: "coaching.generate_report_card",
     name: "Generate Report Card",
     description: "Generate a report card for a student for an academic year + term. Aggregates all published exam attempts → subject-wise marks + total + percentage + class rank + batch rank + percentile. Creates a draft report card.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -96,7 +96,7 @@ const phase1Tools = [
     slug: "coaching.publish_leaderboard",
     name: "Publish Leaderboard",
     description: "Refresh + broadcast the top-3 leaderboard for a batch + exam. Creates an AiActionProposal for the WhatsApp broadcast to all batch parents (Phase 1 stub; Phase 2 will dispatch the actual WhatsApp template).",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -120,7 +120,7 @@ const phase1Tools = [
     slug: "coaching.mark_attendance",
     name: "Mark Attendance",
     description: "Mark a single student's attendance for a specific date. If status=absent, triggers the 3-day + 5-day escalation chain (Phase 1 stub via AiActionProposal; Phase 2 will dispatch WhatsApp).",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {

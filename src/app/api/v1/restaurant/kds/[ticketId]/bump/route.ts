@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server"
 import { getAuthContext, json, errorResponse } from "@/lib/api-helpers"
 import { bumpTicket, type KdsTicketStatus } from "@/lib/restaurant-erp/kds-service"
+import { isVerticalMatch } from "@/lib/plans"
 import { z } from "zod"
 
 export const runtime = "nodejs"
@@ -19,7 +20,7 @@ export async function POST(
 ) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
-  if (ctx.tenant.businessType !== "restaurant") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "restaurant")) {
     return errorResponse("Restaurant module is only available for restaurant businesses", 403)
   }
   const { ticketId } = await params

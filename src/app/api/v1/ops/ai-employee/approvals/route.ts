@@ -54,17 +54,16 @@ export async function POST(req: NextRequest) {
   if (!proposal) return errorResponse("Proposal not found or already processed", 404)
 
   if (action === "approve") {
-    const updated = await db.aiActionProposal.update({
-      where: { id: proposalId },
-      data: {
-        status: "approved",
-        approvedBy: ctx.user.id,
-        approvedAt: new Date(),
-        ...(modifications ? { actionData: JSON.stringify(modifications) } : {}),
-      },
-    })
+    const { approveProposal } = await import("@/lib/approval-workflow")
+    if (modifications) {
+      await db.aiActionProposal.update({
+        where: { id: proposalId },
+        data: { actionData: JSON.stringify(modifications) },
+      })
+    }
+    const updated = await approveProposal(proposalId, ctx.user.id)
 
-    // Log the approval
+    // Log the approval + execution
     await db.aiActionLog.create({
       data: {
         tenantId: ctx.tenant.id,
@@ -80,7 +79,7 @@ export async function POST(req: NextRequest) {
           ...(reason ? { approvalReason: reason } : {}),
           ...(modifications ? { modifications } : {}),
         }),
-        result: `Approved: ${proposal.title}`,
+        result: updated.result || `Approved & executed: ${proposal.title}`,
         duration: 0,
       },
     }).catch(() => {})
@@ -93,22 +92,16 @@ export async function POST(req: NextRequest) {
         proposalType: proposal.proposalType,
         roleId: proposal.roleId,
         approvedBy: ctx.user.id,
+        status: updated.status,
       },
     }).catch(() => {})
 
-    return json({ proposal: updated, message: "Proposal approved. Action will be executed." })
+    return json({ proposal: updated, message: updated.result || "Proposal approved and executed." })
   }
 
   if (action === "reject") {
-    const updated = await db.aiActionProposal.update({
-      where: { id: proposalId },
-      data: {
-        status: "rejected",
-        approvedBy: ctx.user.id,
-        approvedAt: new Date(),
-        result: reason || "Rejected by owner",
-      },
-    })
+    const { rejectProposal } = await import("@/lib/approval-workflow")
+    const updated = await rejectProposal(proposalId, ctx.user.id, reason || "Rejected by owner")
 
     await db.aiActionLog.create({
       data: {

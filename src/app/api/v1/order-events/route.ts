@@ -161,3 +161,44 @@ export async function POST(req: NextRequest) {
 
   return json({ orderEvent: order, customerId: customerId || null }, 201)
 }
+
+// ─── PATCH /api/v1/order-events ─────────────────────────────────────────────
+// Update order status / fulfillment state / payment status / UPI UTR cleanly.
+const patchOrderSchema = z.object({
+  id: z.string().min(1),
+  status: z.enum(["pending", "confirmed", "packed", "dispatched", "completed", "cancelled", "refunded"]).optional(),
+  orderState: z.string().max(40).optional(),
+  paymentStatus: z.enum(["paid", "unpaid", "partial", "pending"]).optional(),
+  paymentMode: z.string().max(30).optional(),
+  upiReference: z.string().max(60).optional(),
+})
+
+export async function PATCH(req: NextRequest) {
+  const ctx = await getAuthContext(req)
+  if (!ctx) return errorResponse("Not authenticated", 401)
+
+  const body = await req.json().catch(() => ({}))
+  const parsed = patchOrderSchema.safeParse(body)
+  if (!parsed.success) return errorResponse(parsed.error.issues[0]?.message || "Invalid input", 422)
+
+  const existing = await db.orderEvent.findFirst({
+    where: {
+      tenantId: ctx.tenant.id,
+      OR: [{ id: parsed.data.id }, { invoiceNumber: parsed.data.id }],
+    },
+  })
+  if (!existing) return errorResponse("Order not found", 404)
+
+  const updated = await db.orderEvent.update({
+    where: { id: existing.id },
+    data: {
+      ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
+      ...(parsed.data.orderState !== undefined ? { orderState: parsed.data.orderState } : {}),
+      ...(parsed.data.paymentStatus !== undefined ? { paymentStatus: parsed.data.paymentStatus } : {}),
+      ...(parsed.data.paymentMode !== undefined ? { paymentMode: parsed.data.paymentMode } : {}),
+      ...(parsed.data.upiReference !== undefined ? { upiReference: parsed.data.upiReference } : {}),
+    },
+  })
+
+  return json({ orderEvent: updated })
+}

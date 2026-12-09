@@ -36,7 +36,7 @@ export function AiEmployeeDetailPage({ roleId, me, onRefresh }: AiEmployeeDetail
   const [isDeactivating, setIsDeactivating] = useState(false)
   const [isSavingTier, setIsSavingTier] = useState(false)
   const [directiveInput, setDirectiveInput] = useState("")
-  const [directives, setDirectives] = useState<string[]>([])
+  const [directives, setDirectives] = useState<Array<{ id: string; directive: string; category?: string }>>([])
   const [isSubmittingDirective, setIsSubmittingDirective] = useState(false)
 
   // Get category archetype
@@ -57,17 +57,19 @@ export function AiEmployeeDetailPage({ roleId, me, onRefresh }: AiEmployeeDetail
     ],
   }
 
-  // Load current autonomy tier from DB
+  // Load current autonomy tier + persisted owner directives from DB
   const loadConfig = useCallback(async () => {
     try {
-      const res = await api.get<{ roles: Array<{ roleId: string; autonomyTier: number; isActive: boolean }> }>(
-        "/api/v1/ops/ai-employee"
-      )
-      const found = res.roles?.find((r) => r.roleId === roleId)
+      const [rolesRes, dirRes] = await Promise.all([
+        api.get<{ roles: Array<{ roleId: string; autonomyTier: number; isActive: boolean }> }>("/api/v1/ops/ai-employee"),
+        api.get<{ directives: Array<{ id: string; directive: string; category?: string }> }>("/api/v1/ai-copilot/directives").catch(() => ({ directives: [] })),
+      ])
+      const found = rolesRes.roles?.find((r) => r.roleId === roleId)
       if (found) {
         setAutonomyTier(found.autonomyTier ?? 0)
       }
-    } catch (e) {
+      setDirectives(dirRes.directives || [])
+    } catch {
       // ignore
     }
   }, [roleId])
@@ -113,17 +115,26 @@ export function AiEmployeeDetailPage({ roleId, me, onRefresh }: AiEmployeeDetail
     }
   }
 
-  // Handle Sending Directives
-  const handleSendDirective = (e: React.FormEvent) => {
+  // Handle Sending Directives (persisted to /api/v1/ai-copilot/directives)
+  const handleSendDirective = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!directiveInput.trim()) return
+    const text = directiveInput.trim()
+    if (!text) return
     setIsSubmittingDirective(true)
-    setTimeout(() => {
-      setDirectives((prev) => [directiveInput.trim(), ...prev])
-      toast.success(`Directive assigned to ${employeeProfile.title}`)
+    try {
+      const res = await api.post<{ directive: { id: string; directive: string; category?: string } }>("/api/v1/ai-copilot/directives", {
+        directive: `[${roleId}] ${text}`,
+        category: "persona",
+        rule: { roleId },
+      })
+      setDirectives((prev) => [res.directive, ...prev])
+      toast.success(`Directive persisted for ${employeeProfile.title}`)
       setDirectiveInput("")
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save directive")
+    } finally {
       setIsSubmittingDirective(false)
-    }, 400)
+    }
   }
 
   return (
@@ -339,9 +350,9 @@ export function AiEmployeeDetailPage({ roleId, me, onRefresh }: AiEmployeeDetail
                   <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     Recent Directives
                   </div>
-                  {directives.map((dir, i) => (
-                    <div key={i} className="p-2.5 rounded-md bg-brand/5 border border-brand/20 text-xs">
-                      <p className="font-medium text-foreground italic">"{dir}"</p>
+                  {directives.map((dir) => (
+                    <div key={dir.id} className="p-2.5 rounded-md bg-brand/5 border border-brand/20 text-xs">
+                      <p className="font-medium text-foreground italic">"{dir.directive}"</p>
                       <span className="text-[10px] text-muted-foreground mt-1 inline-block">
                         Active Directive • Adhered 24x7
                       </span>

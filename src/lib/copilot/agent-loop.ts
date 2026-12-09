@@ -60,7 +60,9 @@ import {
   updateTenantSkillMemory,
   extractDurableFacts,
   type CopilotSystemContext,
+  type WorkspaceContext,
 } from "./context-builder"
+import { publishCopilotEvent } from "./copilot-realtime-client"
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -73,6 +75,8 @@ export interface AgentLoopInput {
   sessionId?: string
   conversationHistory?: { role: string; content: string }[]
   modality?: "text" | "voice" | "image"
+  /** Active UI workspace/module context for automatic scoping. */
+  workspaceContext?: WorkspaceContext
   /** Phase F3: restrict the planner to a subset of tools (for AI Employees).
    * When undefined, the planner sees all tools (for the owner Copilot). */
   toolsSubset?: string[]
@@ -253,7 +257,7 @@ async function maybeUpdateSkillMemory(
     if (!step.result?.success) return
     const extracted = extractDurableFacts(step.toolSlug, step.result)
     if (extracted) {
-      await updateTenantSkillMemory(tenantId, extracted.skillSlug, extracted.facts)
+      await updateTenantSkillMemory(tenantId, extracted.skillSlug, extracted.facts, extracted.meta)
     }
   } catch (err: any) {
     console.warn("[copilot/agent-loop] maybeUpdateSkillMemory failed:", err?.message)
@@ -270,7 +274,7 @@ async function maybeUpdateSkillMemory(
  * a fallback for when the loop budget is exhausted or the LLM is unavailable.
  */
 export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResult> {
-  const { tenantId, userId, userRole = "owner", command, imageUrl, modality = imageUrl ? "image" : "text", toolsSubset, autonomyPolicy, rolePersona } = input
+  const { tenantId, userId, userRole = "owner", command, imageUrl, modality = imageUrl ? "image" : "text", workspaceContext, toolsSubset, autonomyPolicy, rolePersona } = input
 
   // ─── 0. Session setup (reuses AICopilotSession from Phase A) ────────────
   let sessionId = input.sessionId
@@ -373,7 +377,7 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
   // context automatically.
   let systemContext: CopilotSystemContext | undefined
   try {
-    systemContext = await buildCopilotSystemContext(tenantId, command)
+    systemContext = await buildCopilotSystemContext(tenantId, command, workspaceContext)
     if (systemContext.redacted) {
       reasoningTraceParts.push("S1: PII redacted from system context (see context-builder).")
     }
@@ -556,6 +560,12 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
       },
     })
     pendingApprovalId = approval.id
+    void publishCopilotEvent(tenantId, "copilot:approval:new", {
+      approvalId: approval.id,
+      sessionId,
+      command,
+      stepsCount: plannerResult.steps.length,
+    })
     terminationReason = "pending_approval"
     finalResponse = `Here's my plan:\n\n${plannerResult.steps.map((s, i) => `${i + 1}. ${s.toolSlug}(${JSON.stringify(s.args).slice(0, 80)})`).join("\n")}\n\nSome steps will modify data. Please review and approve to proceed.`
     const msg = await appendMessage(sessionId, tenantId, "assistant", finalResponse, {
@@ -584,13 +594,15 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
 
   // ─── S5-S6: EXECUTE → VERIFY loop ───────────────────────────────────────
   const ctx: ToolExecutionContext = { tenantId, userId, sessionId, userRole }
-  for (let i = 0; i < plannerResult.steps.length; i++) {
-    const step = plannerResult.steps[i]
-    const isLastStep = i === plannerResult.steps.length - 1
+  let activeSteps: PlannedStep[] = [...plannerResult.steps]
+  let replanCount = 0
+  for (let i = 0; i < activeSteps.length; i++) {
+    const step = activeSteps[i]
+    const isLastStep = i === activeSteps.length - 1
 
     // ─── S6: Loop guard check (BEFORE executing) ─────────────────────────
     const guardResult = guard.check({
-      plan: plannerResult.steps,
+      plan: activeSteps,
       toolSlug: step.toolSlug,
       toolArgs: step.args,
     })
@@ -608,14 +620,14 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
       }
       const msg = await appendMessage(sessionId, tenantId, "assistant", finalResponse, {
         intent: "loop_bounded",
-        plan: plannerResult.steps,
+        plan: activeSteps,
         actionsTaken: stepsExecuted,
         reasoningTrace: reasoningTraceParts.join("\n") + `\nLoop guard fired: ${guardResult.reason}`,
       })
       return {
         response: finalResponse,
         intent: "loop_bounded",
-        plan: plannerResult.steps,
+        plan: activeSteps,
         actionsTaken: buildActionsTaken(),
         stepsExecuted,
         reasoningTrace: reasoningTraceParts.join("\n"),
@@ -634,7 +646,6 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
     // ─── S5: Execute the tool ────────────────────────────────────────────
     const toolStart = Date.now()
     const tool = await getTool(step.toolSlug, tenantId)
-    const isStub = tool?.handlerRef?.startsWith("api/") || tool?.handlerRef?.startsWith("service:")
 
     // Phase F5 gap-fix: Supervisor check for AI Employee actions
     // If an autonomyPolicy is set (AI Employee context), run the Supervisor
@@ -676,6 +687,7 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
       stateHash: guard.snapshot().visitedStates.size.toString(),
     })
     const durationMs = Date.now() - toolStart
+    const isStub = !!tool?.handlerRef?.startsWith("api/") || isStubResult(result)
     toolCallsMade += 1
     stepsExecuted.push({
       stepIndex: i,
@@ -683,7 +695,7 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
       args: step.args,
       result,
       durationMs,
-      isStub: !!isStub,
+      isStub,
     })
     reasoningTraceParts.push(`S5: Executed ${step.toolSlug} → ${result.success ? "success" : "failure"} (${durationMs}ms)`)
 
@@ -694,16 +706,17 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
       await maybeUpdateSkillMemory(tenantId, stepsExecuted[stepsExecuted.length - 1])
     }
 
-    // ─── S6: Verify (Reflection) ────────────────────────────────────────
+    // ─── S6: Verify (Reflection + successCheck postcondition) ─────────────
     const reflection = reflect({
       toolSlug: step.toolSlug,
       result,
       isLastStep,
-      isStubTool: !!isStub || isStubResult(result),
-      retriesLeft: MAX_RETRIES_PER_STEP,
+      isStubTool: isStub,
+      retriesLeft: replanCount < MAX_RETRIES_PER_STEP ? MAX_RETRIES_PER_STEP - replanCount : 0,
       askUserCountInARow: askUserCount,
       stepIndex: i,
-      totalSteps: plannerResult.steps.length,
+      totalSteps: activeSteps.length,
+      successCheck: tool?.successCheck,
     })
     reasoningTraceParts.push(`S6: Reflection → ${reflection.outcome}: ${reflection.reason}`)
 
@@ -719,12 +732,36 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
         finalResponse = reflection.finishSummary || "Task completed successfully."
         break
 
-      case "replan":
-        // Allow one retry — re-plan and continue
-        // For Phase E2, we don't re-call the planner (that would double the LLM cost).
-        // Instead, we skip the failed step and continue.
-        reasoningTraceParts.push(`S7: Skipping failed step '${step.toolSlug}' and continuing.`)
+      case "replan": {
+        replanCount += 1
+        reasoningTraceParts.push(`S7: Re-planning after '${step.toolSlug}' failure: ${result?.error || reflection.reason}`)
+        try {
+          const replanResult = await callPlanner({
+            tenantId,
+            userId,
+            userRole,
+            command: `${command}\n\n[Recovery context: Step '${step.toolSlug}' with args ${JSON.stringify(step.args)} failed with: ${result?.error || reflection.reason}. Propose corrected arguments or an alternative step.]`,
+            businessName,
+            businessType,
+            conversationHistory: convHistory,
+            ownerDirectives,
+            systemContext,
+            toolsSubset,
+            rolePersona,
+          })
+          if (replanResult.success && replanResult.steps.length > 0) {
+            const replanDestructive = await checkPlanForDestructiveSteps(replanResult.steps, tenantId, autonomyPolicy)
+            if (!replanDestructive) {
+              activeSteps = [...activeSteps.slice(0, i + 1), ...replanResult.steps]
+              reasoningTraceParts.push(`S7: Appended ${replanResult.steps.length} recovery step(s).`)
+              continue
+            }
+          }
+        } catch (replanErr: any) {
+          reasoningTraceParts.push(`S7: Re-plan call failed (${replanErr?.message}); continuing remaining steps.`)
+        }
         continue
+      }
 
       case "ask_user":
         askUserCount += 1
@@ -764,6 +801,43 @@ export async function runAgentLoop(input: AgentLoopInput): Promise<AgentLoopResu
     } else if (!finalResponse) {
       finalResponse = "I wasn't able to complete that request. Could you rephrase or provide more details?"
       terminationReason = "no_progress"
+    }
+  }
+
+  // Synthesize concrete findings/actions from executed tool outputs into human-readable prose
+  if (completed && stepsExecuted.length > 0) {
+    try {
+      const compactResults = stepsExecuted.map((s) => ({
+        tool: s.toolSlug,
+        success: s.result.success,
+        data: s.result.data ?? null,
+        error: s.result.error ?? null,
+      }))
+      const serialized = JSON.stringify(compactResults).slice(0, 8000)
+      const synthCompletion = await createChatWithRetry({
+        messages: [
+          {
+            role: "system",
+            content:
+              `You are the unified MindStack AI Copilot for ${businessName} (${businessType}). ` +
+              `Summarize ONLY the verified database tool results below to directly answer the user's request. ` +
+              `Quote exact numbers (INR amounts, counts, order IDs, deal names, SKUs) returned in the JSON. ` +
+              `Never invent unprinted figures or pretend a failed step succeeded. Be concise and actionable.`,
+          },
+          {
+            role: "user",
+            content: `User request: "${command}"\n\nVerified tool execution results:\n${serialized}`,
+          },
+        ],
+        temperature: 0.1,
+      })
+      const synthText = synthCompletion?.choices?.[0]?.message?.content?.trim()
+      if (synthText) {
+        finalResponse = synthText
+        reasoningTraceParts.push("S9: Synthesized response from executed tool outputs.")
+      }
+    } catch {
+      // Keep reflector fallback response if synthesis LLM is offline
     }
   }
 

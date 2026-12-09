@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   Calendar,
   Clock,
@@ -18,7 +18,8 @@ import {
   Scale,
   Sparkles,
   Layers,
-  ArrowRight
+  ArrowRight,
+  RefreshCw,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,7 +27,9 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "sonner"
-import { formatINR } from "@/lib/plans"
+import { api } from "@/lib/api-client"
+import { formatINR, isVerticalMatch } from "@/lib/plans"
+import { useAppStore } from "@/lib/store"
 
 interface Template3Props {
   me: any
@@ -34,92 +37,170 @@ interface Template3Props {
 }
 
 export function Template3AppointmentOps({ me, onRefresh }: Template3Props) {
+  const { openCopilotWithPrompt, setDashboardTab } = useAppStore()
   const [activeSubTab, setActiveSubTab] = useState("slot-grid")
+  const [loading, setLoading] = useState(true)
   const businessType = me?.tenant?.businessType || "salons_spas"
 
   // Contextual text based on vertical
-  const isClinic = businessType === "health_diagnostics" || businessType === "clinic"
-  const isAcademy = businessType === "academies_fitness" || businessType === "coaching"
-  const isSalon = businessType === "salons_spas" || businessType === "salon"
-  const isLaundry = businessType === "laundry_appliances" || businessType === "services" || businessType === "auto_service"
+  const isClinic = isVerticalMatch(businessType, "health_diagnostics")
+  const isAcademy = isVerticalMatch(businessType, "coaching")
+  const isSalon = isVerticalMatch(businessType, "salon")
+  const isLaundry = isVerticalMatch(businessType, "services") || businessType === "auto_service"
 
-  // ─── Sub-Tab A: Slot, Chair & Batch Grid ───────────────────────────────────
-  const [slots, setSlots] = useState<any[]>([
-    {
-      id: "slot-1",
-      resource: isSalon ? "Stylist Chair 1 (Rahul)" : isClinic ? "Dr. Mehta (Dental Clinic)" : isAcademy ? "Morning 7:00 AM Yoga Batch" : "AC Jet-Wash Tech (Suresh)",
-      time: "10:00 AM - 11:00 AM",
-      client: "Priya Sharma (Lodha Park 402)",
-      service: isSalon ? "Keratin Hair Spa & Trim" : isClinic ? "Dental Scaling & Checkup" : isAcademy ? "Advance Hatha Yoga (12/15 Joined)" : "1.5T Split AC Deep Jet-Wash",
-      status: "Confirmed",
-      phoneMasked: "+91 98*** **210 (Bridge Active)",
-    },
-    {
-      id: "slot-2",
-      resource: isSalon ? "Stylist Chair 2 (Ananya)" : isClinic ? "Phlebotomist Home Drop" : isAcademy ? "Evening 5:30 PM Kids Coding" : "RO Filter AMC Tech (Deepak)",
-      time: "11:30 AM - 12:30 PM",
-      client: "Vikram Malhotra (Tower B 1104)",
-      service: isSalon ? "Beard Grooming + Head Massage" : isClinic ? "Complete Blood Count (CBC) Sample" : isAcademy ? "Python Basics (8/10 Joined)" : "180-Day RO Carbon Filter Swap",
-      status: "In-Progress",
-      phoneMasked: "+91 97*** **884 (Bridge Active)",
-    },
-    {
-      id: "slot-3",
-      resource: isSalon ? "Stylist Chair 3 (Free)" : isClinic ? "Pediatrician Slot 3" : isAcademy ? "Weekend Zumba Batch" : "Technician 3 (Available)",
-      time: "02:00 PM - 03:00 PM",
-      client: "Slot Available",
-      service: "Empty Slot (Eligible for Flash Deal)",
-      status: "Available",
-      phoneMasked: "N/A",
-    },
-  ])
+  const [slots, setSlots] = useState<any[]>([])
+  const [pipelineJobs, setPipelineJobs] = useState<any[]>([])
+  const [recalls, setRecalls] = useState<any[]>([])
 
-  // ─── Sub-Tab B: Tag & Job Tracker ──────────────────────────────────────────
-  const [pipelineJobs, setPipelineJobs] = useState<any[]>([
-    {
-      id: "JOB-481",
-      resident: "Anjali Verma (Tower A 701)",
-      category: isLaundry ? "Dry Clean 3x Silk Sarees" : isClinic ? "Lab Blood Test CBC" : isSalon ? "Bridal Makeup Package" : "Trial Class Request",
-      stage: "Washing / Processing",
-      qrTag: "QR-GARM-8891",
-      assignedTo: "Staff Member A",
-      estCompletion: "Today, 6:00 PM Wave",
-    },
-    {
-      id: "JOB-482",
-      resident: "Rajesh Iyer (Tower C 302)",
-      category: isLaundry ? "Curtain Steam Press 4 Pcs" : isClinic ? "Digital Lab Report Vault" : isSalon ? "Hair Highlights & Color" : "Monthly Fee Reminded",
-      stage: "Ready for Delivery",
-      qrTag: "QR-GARM-8892",
-      assignedTo: "Staff Member B",
-      estCompletion: "Ready for Dispatch",
-    },
-  ])
+  const loadAppointmentOps = useCallback(async () => {
+    setLoading(true)
+    try {
+      if (isSalon) {
+        const res = await api.get<any>("/api/v1/salon/appointments")
+        const appts = res?.appointments || []
+        setSlots(
+          appts.map((a: any) => ({
+            id: a.id,
+            resource: a.stylist?.name || "Stylist Chair",
+            time: new Date(a.scheduledAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" }),
+            client: a.customerName,
+            service: a.service?.name || "Salon Service",
+            status: a.status,
+            phoneMasked: a.customerPhone ? `${a.customerPhone.slice(0, 4)}****${a.customerPhone.slice(-3)} (Masked)` : "Protected",
+          }))
+        )
+        setPipelineJobs(
+          appts.slice(0, 15).map((a: any) => ({
+            id: a.id.slice(0, 8).toUpperCase(),
+            rawId: a.id,
+            resident: a.customerName,
+            category: a.service?.name || "Grooming",
+            stage: a.status,
+            qrTag: a.stylist?.name || "Chair Assigned",
+            assignedTo: a.stylist?.name || "Unassigned",
+          }))
+        )
+        setRecalls(
+          appts.filter((a: any) => a.status === "completed").slice(0, 10).map((a: any) => ({
+            id: a.id,
+            name: a.customerName,
+            trigger: `Follow-up for ${a.service?.name || "Service"}`,
+            lastVisit: new Date(a.scheduledAt).toLocaleDateString("en-IN"),
+          }))
+        )
+      } else if (isClinic) {
+        const res = await api.get<any>("/api/v1/clinic/appointments")
+        const appts = res?.appointments || []
+        setSlots(
+          appts.map((a: any) => ({
+            id: a.id,
+            resource: a.doctor?.name || "Doctor / Lab",
+            time: new Date(a.slotStartTime).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" }),
+            client: a.patientName,
+            service: a.service?.name || a.complaint || "Consultation",
+            status: a.status,
+            phoneMasked: a.tokenNumber ? `Token #${a.tokenNumber} (Masked)` : "Masked",
+          }))
+        )
+        setPipelineJobs(
+          appts.slice(0, 15).map((a: any) => ({
+            id: a.tokenNumber ? `TOK-${a.tokenNumber}` : a.id.slice(0, 8),
+            rawId: a.id,
+            resident: a.patientName,
+            category: a.service?.name || a.complaint || "Lab / OPD",
+            stage: a.status,
+            qrTag: a.room?.name || "OPD",
+            assignedTo: a.doctor?.name || "Doctor",
+          }))
+        )
+        setRecalls(
+          appts.slice(0, 10).map((a: any) => ({
+            id: a.id,
+            name: a.patientName,
+            trigger: `Preventive follow-up (${a.service?.name || "Checkup"})`,
+            lastVisit: new Date(a.slotStartTime).toLocaleDateString("en-IN"),
+          }))
+        )
+      } else if (isAcademy) {
+        const res = await api.get<any>("/api/v1/coaching/batches")
+        const batches = res?.batches || []
+        setSlots(
+          batches.map((b: any) => ({
+            id: b.id,
+            resource: b.teacherName || b.course || "Faculty",
+            time: b.timing || "Scheduled",
+            client: `${b.name} (${b._count?.enrollments ?? 0}/${b.maxStudents ?? 30} students)`,
+            service: b.course || "Course Batch",
+            status: b.status || "active",
+            phoneMasked: "Roster Protected",
+          }))
+        )
+        setPipelineJobs(
+          batches.map((b: any) => ({
+            id: b.id.slice(0, 8).toUpperCase(),
+            rawId: b.id,
+            resident: b.name,
+            category: b.course,
+            stage: b.status,
+            qrTag: b.timing,
+            assignedTo: b.teacherName || "Instructor",
+          }))
+        )
+        setRecalls([])
+      } else {
+        const res = await api.get<any>("/api/v1/services/jobs")
+        const jobs = res?.jobs || []
+        setSlots(
+          jobs.map((j: any) => ({
+            id: j.id,
+            resource: j.assignedTechnician || "Field Technician",
+            time: j.scheduledDate ? new Date(j.scheduledDate).toLocaleString("en-IN") : new Date(j.createdAt).toLocaleDateString("en-IN"),
+            client: j.customerName || "Customer",
+            service: j.serviceType || j.title || "Service Job",
+            status: j.status,
+            phoneMasked: j.jobNumber || "Bridge Active",
+          }))
+        )
+        setPipelineJobs(
+          jobs.map((j: any) => ({
+            id: j.jobNumber || j.id.slice(0, 8),
+            rawId: j.id,
+            resident: j.customerName || "Customer",
+            category: j.serviceType || j.title || "Service / Garment",
+            stage: j.status || "pending",
+            qrTag: j.jobNumber || "TAG",
+            assignedTo: j.assignedTechnician || "Unassigned",
+          }))
+        )
+        setRecalls(
+          jobs.filter((j: any) => j.status === "completed").slice(0, 10).map((j: any) => ({
+            id: j.id,
+            name: j.customerName || "Customer",
+            trigger: `180-Day AMC / Recall (${j.serviceType || "Service"})`,
+            lastVisit: new Date(j.updatedAt || j.createdAt).toLocaleDateString("en-IN"),
+          }))
+        )
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to load schedules & jobs")
+    } finally {
+      setLoading(false)
+    }
+  }, [isAcademy, isClinic, isSalon])
 
-  // ─── Sub-Tab C: Recall & Protection ────────────────────────────────────────
-  const [recalls] = useState<any[]>([
-    {
-      id: "r1",
-      name: "Sunita Kapoor (Flat 604)",
-      trigger: isClinic ? "6-Month Preventive Dental Recall" : isAcademy ? "1st-of-Month Recurring Fee Due" : isSalon ? "30-Day Root Touchup Recall" : "180-Day RO Membrane & Filter AMC",
-      lastVisit: "May 2026",
-      action: "WhatsApp Bot Scheduled",
-    },
-    {
-      id: "r2",
-      name: "Karan Mehta (Tower B 901)",
-      trigger: isClinic ? "Annual Lipid Profile Follow-up" : isAcademy ? "Quarterly Gym Membership Renewal" : isSalon ? "Keratin Maintenance Follow-up" : "AC Gas/Jet-Wash Pre-Summer AMC",
-      lastVisit: "Apr 2026",
-      action: "1-Tap UPI Autopay Sent",
-    },
-  ])
+  useEffect(() => {
+    loadAppointmentOps()
+  }, [loadAppointmentOps])
 
   const handleCallMasked = (client: any) => {
-    toast.success(`Ephemeral Virtual Bridge Call Initiated to ${client.client}! Phone number masked.`);
+    toast.success(`Virtual Bridge Call Initiated to ${client.client} (${client.phoneMasked}).`)
   }
 
   const handleTriggerRecall = (item: any) => {
-    toast.success(`Automated recall notice dispatched to ${item.name} for ${item.trigger}!`);
+    openCopilotWithPrompt(
+      `Draft a recall reminder message for ${item.name} triggered by "${item.trigger}" (last visit ${item.lastVisit}).`,
+      { workspace: "industry_ops", vertical: businessType, module: "appointments" }
+    )
   }
 
   return (
@@ -148,10 +229,30 @@ export function Template3AppointmentOps({ me, onRefresh }: Template3Props) {
             Visual resource calendars, Ephemeral Phone Masking, QR Tag pipelines, and automated 180-day AMC / fee recall bots.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge className="bg-purple-600 text-white font-mono text-xs">
-            Phone Masking: PROTECTED
-          </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={loadAppointmentOps} disabled={loading} className="text-xs gap-1">
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setDashboardTab(isClinic ? "medical" : isAcademy ? "coaching" : isSalon ? "salon" : "services")}
+            className="text-xs"
+          >
+            Open Full Vertical ERP
+          </Button>
+          <Button
+            size="sm"
+            onClick={() =>
+              openCopilotWithPrompt(
+                "Summarize today's upcoming appointments/batches/jobs and suggest empty slots or recall follow-ups.",
+                { workspace: "industry_ops", vertical: businessType, module: "appointments" }
+              )
+            }
+            className="text-xs bg-purple-600 text-white"
+          >
+            <Sparkles className="w-3.5 h-3.5 mr-1" /> Ask Copilot
+          </Button>
         </div>
       </div>
 
@@ -201,7 +302,13 @@ export function Template3AppointmentOps({ me, onRefresh }: Template3Props) {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {slots.map((slot) => (
+                    {slots.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                          No bookings or batches scheduled yet. Open Full Vertical ERP to add bookings or ask Copilot.
+                        </td>
+                      </tr>
+                    ) : slots.map((slot) => (
                       <tr key={slot.id} className="hover:bg-muted/20">
                         <td className="p-2.5 font-medium">{slot.resource}</td>
                         <td className="p-2.5">

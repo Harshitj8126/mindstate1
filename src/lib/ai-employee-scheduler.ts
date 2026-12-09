@@ -253,5 +253,23 @@ export async function runRoleForTenant(
   tenantId: string,
   roleId: string,
 ): Promise<AgentTickResult> {
+  try {
+    const employeeResult = await runEmployeeTick(tenantId, roleId)
+    if (!employeeResult.fallbackUsed && employeeResult.copilotResult) {
+      return {
+        roleId,
+        roleName: ROLE_SCHEDULES.find((s) => s.roleId === roleId)?.roleName || roleId,
+        tenantId,
+        actionsExecuted: employeeResult.actionsExecuted,
+        proposalsCreated: employeeResult.proposalsCreated,
+        eventsEmitted: 0,
+        errors: employeeResult.errors,
+        duration: employeeResult.duration,
+        reasoningTrace: employeeResult.reasoningTrace,
+      }
+    }
+  } catch {
+    // Fall back to legacy tick if Copilot tick throws
+  }
   return runAgentTick(tenantId, roleId)
 }

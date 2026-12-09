@@ -161,12 +161,11 @@ export async function plan(params: {
     rolePersona,
   } = params
 
-  // 1. Get the available tools (wired + stubs — the planner should see all
-  //    features so it can reason about what's possible, even if the executor
-  //    returns "not yet wired" for stubs).
+  // 1. Get the wired, executable tools for this business type so the LLM receives
+  //    a clean, token-efficient schema list (<120 tools) instead of 700+ unexecuted stubs.
   let tools: CopilotToolWithExecutor[] = []
   try {
-    tools = await getToolsForIndustry(businessType, tenantId, { includeStubs: true })
+    tools = await getToolsForIndustry(businessType, tenantId, { includeStubs: false })
   } catch (err: any) {
     return { steps: [], reasoningTrace: `Failed to load tools: ${err?.message}`, success: false, error: err?.message }
   }
@@ -261,9 +260,35 @@ export async function plan(params: {
   const assistantMessage = completion?.choices?.[0]?.message
   const reasoningTrace = assistantMessage?.reasoning || assistantMessage?.thinking_content || "(no reasoning captured)"
 
-  // 7. Parse the response — extract tool_calls
-  if (!assistantMessage?.tool_calls || assistantMessage.tool_calls.length === 0) {
-    // No tool calls — the LLM might have returned prose. Treat as a finish with the prose as summary.
+  // 7. Parse the response — extract tool_calls (with JSON-array fallback for providers that emit JSON text)
+  let rawToolCalls: any[] = assistantMessage?.tool_calls || []
+  if (rawToolCalls.length === 0) {
+    const rawContent = (assistantMessage?.content || "").trim()
+    const jsonMatch = rawContent.match(/```(?:json)?\s*([\s\S]*?)```/i)
+    const candidate = (jsonMatch ? jsonMatch[1] : rawContent).trim()
+    if (candidate.startsWith("[") || candidate.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(candidate)
+        const arr = Array.isArray(parsed) ? parsed : [parsed]
+        const extracted = arr
+          .filter((item) => item && typeof (item.tool || item.name) === "string")
+          .map((item) => ({
+            function: {
+              name: String(item.tool || item.name),
+              arguments: JSON.stringify(item.arguments || item.args || {}),
+            },
+          }))
+        if (extracted.length > 0) {
+          rawToolCalls = extracted
+        }
+      } catch {
+        // Not a JSON tool plan — treat as normal prose summary below
+      }
+    }
+  }
+
+  if (rawToolCalls.length === 0) {
+    // No tool calls — the LLM returned prose (e.g. a general answer). Treat as a finish with the prose as summary.
     const prose = (assistantMessage?.content || "").trim()
     if (prose) {
       return {
@@ -287,7 +312,7 @@ export async function plan(params: {
   let askUserQuestion: string | undefined
   let askUserOptions: string[] | undefined
 
-  for (const tc of assistantMessage.tool_calls) {
+  for (const tc of rawToolCalls) {
     const toolSlug = tc.function.name
     let args: any = {}
     try {

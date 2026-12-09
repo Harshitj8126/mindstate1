@@ -24,19 +24,32 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (approval.tenantId !== ctx.tenant.id) return errorResponse("Not authorized", 403)
     if (approval.status !== "pending") return errorResponse(`Approval already ${approval.status}`, 422)
 
-    // Mark as approved
-    const updated = await db.copilotPendingApproval.update({
-      where: { id },
+    // Atomically claim the pending approval to guarantee idempotency
+    const decidedAt = new Date()
+    const claim = await db.copilotPendingApproval.updateMany({
+      where: { id, tenantId: ctx.tenant.id, status: "pending" },
       data: {
         status: "approved",
         decidedBy: ctx.user.id,
-        decidedAt: new Date(),
+        decidedAt,
       },
     })
+    if (claim.count === 0) {
+      return errorResponse("Approval already processed", 422)
+    }
+
+    const updated = await db.copilotPendingApproval.findUnique({ where: { id } })
+    if (!updated) return errorResponse("Approval not found", 404)
 
     // Parse the approved plan
     const proposal = updated.proposal ? JSON.parse(updated.proposal) : null
     if (!proposal?.plan || !Array.isArray(proposal.plan) || proposal.plan.length === 0) {
+      const { publishCopilotEvent } = await import("@/lib/copilot/copilot-realtime-client")
+      void publishCopilotEvent(ctx.tenant.id, "copilot:approval:resolved", {
+        approvalId: updated.id,
+        status: "approved",
+        sessionId: updated.sessionId,
+      })
       return json({
         approval: { id: updated.id, status: updated.status, decidedAt: updated.decidedAt },
         message: "Plan approved, but no executable steps were found.",
@@ -44,11 +57,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     // ─── Resume the loop: execute the approved plan (S5-S6) ──────────────
-    // We import the executor + the agent-loop's helper to run the steps.
-    // We DON'T re-call the planner (the plan was already approved as-is).
     const { executeCopilotTool } = await import("@/lib/copilot/tool-executor")
-    const { updateTenantSkillMemory } = await import("@/lib/copilot/context-builder")
+    const { getTool } = await import("@/lib/copilot/tool-catalogue")
+    const { evaluateSuccessCheck } = await import("@/lib/copilot/reflector")
+    const { LoopGuard } = await import("@/lib/copilot/loop-guard")
+    const { extractDurableFacts, updateTenantSkillMemory } = await import("@/lib/copilot/context-builder")
     const { appendMessage } = await import("@/lib/ai-copilot-service")
+    const { publishCopilotEvent } = await import("@/lib/copilot/copilot-realtime-client")
 
     const userRole = (ctx.user as any)?.role || "owner"
     const execCtx = {
@@ -58,52 +73,84 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       userRole,
     }
 
+    const guard = new LoopGuard()
     const stepsExecuted: any[] = []
     let allSucceeded = true
     let lastResult: any = null
 
     for (let i = 0; i < proposal.plan.length; i++) {
       const step = proposal.plan[i]
+      const guardResult = guard.check({
+        plan: proposal.plan,
+        toolSlug: step.toolSlug,
+        toolArgs: step.args || {},
+      })
+      if (guardResult.kind === "LoopBounded") {
+        stepsExecuted.push({
+          stepIndex: i,
+          toolSlug: step.toolSlug,
+          args: step.args,
+          result: { success: false, data: null, error: guardResult.message },
+          durationMs: 0,
+          isStub: false,
+        })
+        allSucceeded = false
+        break
+      }
+
+      const started = Date.now()
       try {
+        const tool = await getTool(step.toolSlug, ctx.tenant.id)
         const result = await executeCopilotTool(
           step.toolSlug,
           step.args || {},
           execCtx,
           { skipRbac: false, skipValidation: false, sessionId: approval.sessionId, iteration: i + 1 }
         )
+        const verification = result.success
+          ? evaluateSuccessCheck(result, tool?.successCheck)
+          : { passed: false, reason: result.error }
+        const finalStepResult = verification.passed
+          ? result
+          : { ...result, success: false, error: verification.reason || result.error }
+
         stepsExecuted.push({
           stepIndex: i,
           toolSlug: step.toolSlug,
           args: step.args,
-          result,
-          durationMs: 0,
+          result: finalStepResult,
+          durationMs: Date.now() - started,
           isStub: false,
         })
-        if (!result.success) allSucceeded = false
-        lastResult = result
-
-        // Update skill memory for known durable facts
-        if (result.success) {
-          if (step.toolSlug === "coaching.create_batch" && (step.args?.name || result.data?.batch?.name)) {
-            await updateTenantSkillMemory(ctx.tenant.id, "coaching.create_batch", { lastBatchName: step.args.name || result.data.batch.name })
-          } else if (step.toolSlug === "coaching.enroll_student" && (step.args?.name || result.data?.student?.name)) {
-            await updateTenantSkillMemory(ctx.tenant.id, "coaching.enroll_student", { lastStudentName: step.args.name || result.data.student.name })
-          } else if (step.toolSlug === "asset-promotion.create" && (step.args?.title || result.data?.promotion?.title)) {
-            await updateTenantSkillMemory(ctx.tenant.id, "asset-promotion.create", { lastPromotionTitle: step.args.title || result.data.promotion.title })
+        if (!finalStepResult.success) {
+          allSucceeded = false
+        } else {
+          guard.recordProgress()
+          const extracted = extractDurableFacts(step.toolSlug, finalStepResult)
+          if (extracted) {
+            await updateTenantSkillMemory(ctx.tenant.id, extracted.skillSlug, extracted.facts, extracted.meta)
           }
         }
+        lastResult = finalStepResult
       } catch (err: any) {
         stepsExecuted.push({
           stepIndex: i,
           toolSlug: step.toolSlug,
           args: step.args,
           result: { success: false, data: null, error: err?.message || "Execution failed" },
-          durationMs: 0,
+          durationMs: Date.now() - started,
           isStub: false,
         })
         allSucceeded = false
       }
     }
+
+    void publishCopilotEvent(ctx.tenant.id, "copilot:approval:resolved", {
+      approvalId: updated.id,
+      status: "approved",
+      sessionId: updated.sessionId,
+      allSucceeded,
+    })
 
     // Build the response message
     const responseText = buildResumeResponse(proposal.command, stepsExecuted, allSucceeded)

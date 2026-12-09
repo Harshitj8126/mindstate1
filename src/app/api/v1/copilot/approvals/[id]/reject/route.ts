@@ -29,6 +29,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         decidedAt: new Date(),
       },
     })
+    const { publishCopilotEvent } = await import("@/lib/copilot/copilot-realtime-client")
+    void publishCopilotEvent(ctx.tenant.id, "copilot:approval:resolved", {
+      approvalId: updated.id,
+      status: "rejected",
+      sessionId: updated.sessionId,
+    })
     return json({
       approval: {
         id: updated.id,

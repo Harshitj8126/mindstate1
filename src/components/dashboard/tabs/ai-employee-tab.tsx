@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react"
 import {
   Bot, Users, Sparkles, IndianRupee, ShieldCheck, Zap, Power, RefreshCw,
-  ConciergeBell, Briefcase, Headphones, Megaphone, Settings, Calculator, Lightbulb,
+  ConciergeBell, Briefcase, Headphones, Megaphone, Package, Calculator, Lightbulb,
   Activity, Clock, Eye,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -50,8 +50,8 @@ const ROLE_ICONS: Record<string, any> = {
   R1: ConciergeBell,
   R2: Briefcase,
   R3: Headphones,
-  R4: Megaphone,
-  R5: Settings,
+  R4: Package,
+  R5: Megaphone,
   R6: Calculator,
   R7: Lightbulb,
 }

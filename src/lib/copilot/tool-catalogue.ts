@@ -204,6 +204,32 @@ function legacyRecordWithExecutor(record: CopilotToolRecord): CopilotToolWithExe
  *                              wired tools. The new owner-copilot agent loop
  *                              passes true so the planner can discover features.
  */
+const VERTICAL_ALIASES: Record<string, string[]> = {
+  d2c_brands: ["d2c_brands", "retail"],
+  food_beverage: ["food_beverage", "restaurant"],
+  restaurant: ["restaurant", "food_beverage"],
+  pharmacies_wellness: ["pharmacies_wellness", "medical_store", "pharmacy"],
+  medical_store: ["medical_store", "pharmacies_wellness", "pharmacy"],
+  supermarkets_kirana: ["supermarkets_kirana", "retail", "kirana"],
+  retail: ["retail", "supermarkets_kirana", "kirana"],
+  kirana: ["kirana", "retail", "supermarkets_kirana"],
+  health_diagnostics: ["health_diagnostics", "clinic", "medical_store"],
+  clinic: ["clinic", "health_diagnostics", "medical_store"],
+  academies_fitness: ["academies_fitness", "coaching", "Coaching"],
+  coaching: ["coaching", "Coaching", "academies_fitness"],
+  salons_spas: ["salons_spas", "salon"],
+  salon: ["salon", "salons_spas"],
+  laundry_appliances: ["laundry_appliances", "services"],
+  services: ["services", "laundry_appliances"],
+  auto: ["auto", "auto_service"],
+  auto_service: ["auto_service", "auto"],
+}
+
+export function getVerticalAliases(businessType: string): string[] {
+  const normalized = (businessType || "retail").trim()
+  return VERTICAL_ALIASES[normalized] || [normalized]
+}
+
 export interface GetToolsOptions {
   includeStubs?: boolean
 }
@@ -220,11 +246,16 @@ export async function getToolsForIndustry(
     return cached.tools
   }
 
+  const verticalAliases = getVerticalAliases(businessType)
+
   // ─── Try Prisma first ──────────────────────────────────────────────────
   let prismaRows: any[] = []
   try {
     prismaRows = await db.copilotTool.findMany({
-      where: { enabled: true, OR: [{ vertical: businessType }, { vertical: null }] },
+      where: {
+        enabled: true,
+        OR: [{ vertical: { in: verticalAliases } }, { vertical: null }],
+      },
     })
   } catch (err: any) {
     // If Prisma throws (e.g. schema not migrated yet), fall back to legacy

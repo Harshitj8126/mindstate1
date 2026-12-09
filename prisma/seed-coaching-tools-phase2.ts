@@ -14,7 +14,7 @@ const phase2Tools = [
     slug: "coaching.admit_student",
     name: "Admit Student",
     description: "Enroll an admission — creates a CoachingStudent + CoachingFeeRecord for first installment + applies scholarship if any. Admission must be in 'fee_pending' status before enrolling. Destructive — must be confirmed by the owner.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -44,7 +44,7 @@ const phase2Tools = [
     slug: "coaching.create_timetable",
     name: "Create Timetable",
     description: "Create a new timetable (status=draft) for a batch with academic year + effective dates. Slots can be added after creation. Non-destructive but creates operational structure.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -70,7 +70,7 @@ const phase2Tools = [
     slug: "coaching.request_substitute",
     name: "Request Substitute Faculty",
     description: "Manually schedule a substitute faculty for a class when the original faculty is unavailable. Sends WhatsApp notification to all batch parents (best-effort).",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -100,7 +100,7 @@ const phase2Tools = [
     slug: "coaching.run_payroll",
     name: "Run Payroll",
     description: "Generate payroll for all active faculty for a given pay period (YYYY-MM). For per_class payout type: classes × payoutAmount; for monthly_salary: payoutAmount flat. Creates draft payrolls for each faculty. Destructive — bulk financial operation.",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {
@@ -123,7 +123,7 @@ const phase2Tools = [
     slug: "coaching.send_fee_reminder",
     name: "Send Fee Reminder (WhatsApp)",
     description: "Send a WhatsApp fee reminder to a parent for a specific fee record. Stage = 'T-0' (due today), 'T+3' (3 days overdue), or 'T+7' (7 days overdue + late fee). Creates an AiActionProposal for audit + dispatches the WhatsApp template (best-effort).",
-    vertical: "Coaching",
+    vertical: "coaching",
     inputSchema: JSON.stringify({
       type: "object",
       properties: {

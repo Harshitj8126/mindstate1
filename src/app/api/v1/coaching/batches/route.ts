@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server"
 import { db } from "@/lib/db"
 import { getAuthContext, json, errorResponse, logEvent } from "@/lib/api-helpers"
+import { isVerticalMatch } from "@/lib/plans"
 import { z } from "zod"
 
 // ─── GET /api/v1/coaching/batches ───────────────────────────────────────────
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
 
-  if (ctx.tenant.businessType !== "coaching") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "coaching")) {
     return errorResponse("Coaching module is only available for coaching institutes", 403)
   }
 
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
   const ctx = await getAuthContext(req)
   if (!ctx) return errorResponse("Not authenticated", 401)
 
-  if (ctx.tenant.businessType !== "coaching") {
+  if (!isVerticalMatch(ctx.tenant.businessType, "coaching")) {
     return errorResponse("Coaching module is only available for coaching institutes", 403)
   }
 

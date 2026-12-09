@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   ScanBarcode,
   Scale,
@@ -31,7 +31,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "sonner"
-import { formatINR } from "@/lib/plans"
+import { api } from "@/lib/api-client"
+import { formatINR, isVerticalMatch } from "@/lib/plans"
+import { useAppStore } from "@/lib/store"
 
 interface Template1Props {
   me: any
@@ -39,107 +41,228 @@ interface Template1Props {
 }
 
 export function Template1RetailOps({ me, onRefresh }: Template1Props) {
+  const { openCopilotWithPrompt, setDashboardTab } = useAppStore()
+  const isPharmacy = isVerticalMatch(me?.tenant?.businessType, "medical_store")
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [activeSubTab, setActiveSubTab] = useState("fast-pos")
+  const [loading, setLoading] = useState(true)
+  const [checkingOut, setCheckingOut] = useState(false)
 
   // ─── Sub-Tab A: Fast POS State ─────────────────────────────────────────────
   const [barcodeInput, setBarcodeInput] = useState("")
   const [weightKg, setWeightKg] = useState("1.0")
   const [isLooseWeight, setIsLooseWeight] = useState(false)
   const [customerKhata, setCustomerKhata] = useState(false)
-  const [customerName, setCustomerName] = useState("Ramesh Patel (Tower B - 402)")
+  const [customerName, setCustomerName] = useState("")
+  const [customerPhone, setCustomerPhone] = useState("")
   const [saltUpgradeModal, setSaltUpgradeModal] = useState(false)
-  const [suggestedSalt, setSuggestedSalt] = useState({
+  const [suggestedSalt] = useState({
     original: "Paracetamol 500mg (Brand A) - ₹18/strip (12% margin)",
     substitute: "ParaSmart 500mg (Active Salt) - ₹38/strip (58% margin)",
     extraProfit: 42,
   })
 
-  const [cart, setCart] = useState<any[]>([
-    { id: "1", name: "Amul Taaza Milk 500ml", barcode: "8901262010053", qty: 2, price: 27, batch: "B2409", expiry: "2026-11-28", fefoLocked: true },
-    { id: "2", name: "Tata Salt 1kg", barcode: "8901058852210", qty: 1, price: 28, batch: "TS881", expiry: "2027-05-15", fefoLocked: true },
-    { id: "3", name: "Aashirvaad Shudh Chakki Atta 5kg", barcode: "8901725181222", qty: 1, price: 245, batch: "AS910", expiry: "2027-02-10", fefoLocked: true },
-  ])
+  const [catalogProducts, setCatalogProducts] = useState<any[]>([])
+  const [cart, setCart] = useState<any[]>([])
 
   // ─── Sub-Tab B: Vision Bill Scanner State ──────────────────────────────────
   const [scanning, setScanning] = useState(false)
-  const [scannedBills, setScannedBills] = useState<any[]>([
-    {
-      id: "BILL-2026-1049",
-      supplierName: "Metro Cash & Carry India",
-      supplierGstin: "27AAACM1234F1Z8",
-      invoiceNo: "INV/2026/9821",
-      date: "2026-11-18",
-      totalValue: 14250,
-      freeScheme: "10+2 Free Scheme Applied",
-      matchScore: 98,
-      status: "Inwarded & GSTR-2B Verified",
-    },
-    {
-      id: "BILL-2026-1033",
-      supplierName: "Sun Pharma Distributors Ltd",
-      supplierGstin: "27AAACS4412P1ZV",
-      invoiceNo: "SP/PUN/4412",
-      date: "2026-11-12",
-      totalValue: 28400,
-      freeScheme: "20+3 Bonus Pack",
-      matchScore: 99,
-      status: "Inwarded & FEFO Batched",
-    },
-  ])
+  const [scannedBills, setScannedBills] = useState<any[]>([])
 
   // ─── Sub-Tab C: Smart Stock Matrix State ───────────────────────────────────
-  const [stockItems, setStockItems] = useState<any[]>([
-    { id: "s1", name: "Dolo 650mg Strip", rack: "Rack A - Shelf 2", batch: "DL902", expiry: "2026-12-15", daysLeft: 22, stock: 45, status: "Critical Expiry", autoReturnReady: true },
-    { id: "s2", name: "Cetrizine 10mg Strip", rack: "Rack B - Shelf 1", batch: "CZ104", expiry: "2027-01-10", daysLeft: 48, stock: 120, status: "Near Expiry (90-Day)", autoReturnReady: true },
-    { id: "s3", name: "Amul Butter 100g", rack: "Chiller 1 - Tray B", batch: "AB332", expiry: "2026-12-05", daysLeft: 12, stock: 14, status: "Critical Expiry", autoReturnReady: false },
-    { id: "s4", name: "Fortune Sunlite Oil 1L", rack: "Aisle 3 - Floor", batch: "FS009", expiry: "2027-08-30", daysLeft: 280, stock: 85, status: "Healthy Stock", autoReturnReady: false },
-    { id: "s5", name: "Maggi 2-Minute Noodles 280g", rack: "Aisle 1 - Shelf 4", batch: "MG441", expiry: "2027-06-20", daysLeft: 210, stock: 160, status: "Healthy Stock", autoReturnReady: false },
-  ])
+  const [stockItems, setStockItems] = useState<any[]>([])
+
+  const loadRetailData = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [prodRes, scanRes, drugRes] = await Promise.allSettled([
+        api.get<any>("/api/v1/kirana/products?limit=100"),
+        api.get<any>("/api/v1/kirana/bill-scans?limit=25"),
+        isPharmacy ? api.get<any>("/api/v1/medical/drugs?limit=100") : Promise.resolve(null),
+      ])
+
+      const productsList: any[] =
+        prodRes.status === "fulfilled"
+          ? Array.isArray(prodRes.value)
+            ? prodRes.value
+            : prodRes.value?.products || []
+          : []
+      const drugsList: any[] =
+        drugRes.status === "fulfilled" && drugRes.value
+          ? Array.isArray(drugRes.value)
+            ? drugRes.value
+            : drugRes.value?.drugs || []
+          : []
+
+      setCatalogProducts(productsList)
+
+      const nowMs = Date.now()
+      const combinedStock = [
+        ...productsList.map((p: any) => {
+          const expMs = p.expiryDate ? new Date(p.expiryDate).getTime() : null
+          const daysLeft = expMs ? Math.ceil((expMs - nowMs) / 86_400_000) : 180
+          return {
+            id: p.id,
+            name: p.name,
+            rack: p.aisle || p.category || "Rack A",
+            batch: p.batchNumber || p.sku || "STD",
+            expiry: p.expiryDate ? new Date(p.expiryDate).toISOString().slice(0, 10) : "N/A",
+            daysLeft,
+            stock: p.stock ?? p.currentStock ?? 0,
+            status: daysLeft <= 30 ? "Critical Expiry" : daysLeft <= 90 ? "Near Expiry (90-Day)" : "Healthy Stock",
+            autoReturnReady: daysLeft <= 90 && Boolean(p.expiryDate),
+          }
+        }),
+        ...drugsList.map((d: any) => {
+          const expMs = d.expiryDate ? new Date(d.expiryDate).getTime() : null
+          const daysLeft = expMs ? Math.ceil((expMs - nowMs) / 86_400_000) : 180
+          return {
+            id: `drug-${d.id}`,
+            name: `${d.name}${d.composition ? ` (${d.composition})` : ""}`,
+            rack: d.rackLocation || "Pharma Shelf",
+            batch: d.batchNumber || "MED",
+            expiry: d.expiryDate ? new Date(d.expiryDate).toISOString().slice(0, 10) : "N/A",
+            daysLeft,
+            stock: d.stock ?? 0,
+            status: daysLeft <= 30 ? "Critical Expiry" : daysLeft <= 90 ? "Near Expiry (90-Day)" : "Healthy Stock",
+            autoReturnReady: daysLeft <= 90 && Boolean(d.expiryDate),
+          }
+        }),
+      ]
+      setStockItems(combinedStock)
+
+      if (scanRes.status === "fulfilled") {
+        const scans = scanRes.value?.billScans || []
+        setScannedBills(
+          scans.map((s: any) => ({
+            id: s.id,
+            supplierName: s.supplier || s.originalFilename || "Distributor",
+            supplierGstin: s.status || "Scanned",
+            invoiceNo: s.invoiceNumber || s.id.slice(0, 10).toUpperCase(),
+            date: new Date(s.invoiceDate || s.createdAt).toISOString().slice(0, 10),
+            totalValue: s.grandTotal || s.subtotal || 0,
+            freeScheme: s.confidence ? `Confidence: ${s.confidence}` : "Vision OCR",
+            matchScore: s.confidence === "high" ? 99 : s.confidence === "medium" ? 85 : 70,
+            status: s.status,
+          }))
+        )
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to load retail operations")
+    } finally {
+      setLoading(false)
+    }
+  }, [isPharmacy])
+
+  useEffect(() => {
+    loadRetailData()
+  }, [loadRetailData])
 
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0)
 
-  const handleAddItemByBarcode = () => {
-    if (!barcodeInput.trim()) {
-      toast.error("Please enter or scan a barcode")
+  const handleAddItemByBarcode = (selectedProduct?: any) => {
+    const query = barcodeInput.trim().toLowerCase()
+    const match =
+      selectedProduct ||
+      catalogProducts.find(
+        (p) =>
+          p.barcode?.toLowerCase() === query ||
+          p.sku?.toLowerCase() === query ||
+          p.name?.toLowerCase().includes(query)
+      )
+
+    if (!match && !query) {
+      toast.error("Please scan a barcode or pick a product from catalog")
       return
     }
-    const newItem = {
-      id: String(Date.now()),
-      name: isLooseWeight ? `Loose Item (${weightKg} kg)` : `Scanned SKU (${barcodeInput})`,
-      barcode: barcodeInput,
-      qty: isLooseWeight ? parseFloat(weightKg) || 1 : 1,
-      price: isLooseWeight ? Math.round((parseFloat(weightKg) || 1) * 60) : 55,
-      batch: `FEFO-${Math.floor(100 + Math.random() * 900)}`,
-      expiry: "2027-04-10",
-      fefoLocked: true,
+
+    if (match) {
+      const qty = isLooseWeight ? parseFloat(weightKg) || 1 : 1
+      const existingIdx = cart.findIndex((c) => c.productId === match.id)
+      if (existingIdx >= 0) {
+        setCart((prev) =>
+          prev.map((c, idx) => (idx === existingIdx ? { ...c, qty: Number((c.qty + qty).toFixed(2)) } : c))
+        )
+      } else {
+        setCart((prev) => [
+          {
+            id: match.id,
+            productId: match.id,
+            name: match.name,
+            barcode: match.barcode || match.sku || match.id.slice(0, 8),
+            qty,
+            price: Number(match.sellingPrice || match.mrp || 50),
+            batch: match.batchNumber || "FEFO-01",
+            expiry: match.expiryDate ? new Date(match.expiryDate).toISOString().slice(0, 10) : "Std",
+            fefoLocked: true,
+          },
+          ...prev,
+        ])
+      }
+      setBarcodeInput("")
+      toast.success(`Added ${match.name} with FEFO lock`)
+      return
     }
-    setCart([newItem, ...cart])
-    setBarcodeInput("")
-    toast.success("Item added with FEFO Batch Lock!")
+
+    toast.error(`SKU "${barcodeInput}" not found in catalog. Add products in Kirana/Pharmacy ERP or select a quick SKU below.`)
   }
 
-  const handleSimulateScan = () => {
+  const handleCheckout = async () => {
+    if (cart.length === 0) {
+      toast.error("Cart is empty")
+      return
+    }
+    setCheckingOut(true)
+    try {
+      await api.post("/api/v1/kirana/sales", {
+        items: cart.map((c) => ({
+          productId: c.productId || c.id,
+          quantity: c.qty,
+          unitPrice: c.price,
+        })),
+        paymentMode: customerKhata ? "khaata" : "upi",
+        customerName: customerName.trim() || undefined,
+        customerPhone: customerPhone.trim() || undefined,
+        paidAmount: customerKhata ? 0 : cartTotal,
+        channel: "pos",
+      })
+      toast.success(`POS Sale Recorded! ${customerKhata ? "Added to Khata" : `Direct UPI ${formatINR(cartTotal)} settled`}.`)
+      setCart([])
+      loadRetailData()
+      onRefresh?.()
+    } catch (err: any) {
+      toast.error(err?.message || "POS checkout failed")
+    } finally {
+      setCheckingOut(false)
+    }
+  }
+
+  const handleBillFileUpload = async (file: File) => {
     setScanning(true)
-    setTimeout(() => {
+    try {
+      const formData = new FormData()
+      formData.append("file", file)
+      const res = await fetch("/api/v1/kirana/bill-scans", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Bill scan upload failed")
+      toast.success("Purchase bill uploaded to Vision OCR pipeline!")
+      await loadRetailData()
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to upload bill")
+    } finally {
       setScanning(false)
-      const newBill = {
-        id: `BILL-${Date.now().toString().slice(-4)}`,
-        supplierName: "Hindustan Unilever Distributor (HUL)",
-        supplierGstin: "27AAACH1928K1ZZ",
-        invoiceNo: `HUL/${Math.floor(1000 + Math.random() * 9000)}`,
-        date: new Date().toISOString().slice(0, 10),
-        totalValue: 18900,
-        freeScheme: "Buy 12 Get 2 Free (12+2)",
-        matchScore: 99.4,
-        status: "Auto-Inwarded via Qwen2.5-VL OCR",
-      }
-      setScannedBills([newBill, ...scannedBills])
-      toast.success("Distributor Bill Parsed & Inwarded with BGE-M3 SKU Resolution!")
-    }, 1400)
+    }
   }
 
   const handleGenerateDebitNote = (item: any) => {
-    toast.success(`90-Day Auto Return Debit Note generated for ${item.name} (${item.batch})! Sent to distributor.`)
+    openCopilotWithPrompt(
+      `Prepare a 90-day pre-expiry return debit note for "${item.name}" (batch ${item.batch}, stock ${item.stock}, expiry ${item.expiry}).`,
+      { workspace: "industry_ops", vertical: me?.tenant?.businessType, module: "inventory" }
+    )
   }
 
   return (
@@ -160,7 +283,27 @@ export function Template1RetailOps({ me, onRefresh }: Template1Props) {
             Powers high-speed FEFO Barcode POS, Vision Bill OCR inwarding, and Smart 90-Day Pre-Expiry Matrix.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setDashboardTab(isPharmacy ? "medical" : "kirana")}
+            className="text-xs"
+          >
+            Open Full ERP
+          </Button>
+          <Button
+            size="sm"
+            onClick={() =>
+              openCopilotWithPrompt(
+                "Which products are running low or expiring within 30 days, and what purchase orders should I prepare?",
+                { workspace: "industry_ops", vertical: me?.tenant?.businessType, module: "inventory" }
+              )
+            }
+            className="text-xs"
+          >
+            <Sparkles className="w-3.5 h-3.5 mr-1" /> Ask Copilot
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -169,9 +312,6 @@ export function Template1RetailOps({ me, onRefresh }: Template1Props) {
           >
             <Sparkles className="w-3.5 h-3.5 mr-1" /> Salt Margin Upgrader
           </Button>
-          <Badge className="bg-emerald-600 text-white font-mono text-xs">
-            FEFO Lock: ACTIVE
-          </Badge>
         </div>
       </div>
 
@@ -238,10 +378,26 @@ export function Template1RetailOps({ me, onRefresh }: Template1Props) {
                       </div>
                     )}
 
-                    <Button onClick={handleAddItemByBarcode} className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0">
+                    <Button onClick={() => handleAddItemByBarcode()} className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0">
                       <Plus className="w-4 h-4 mr-1" /> Add Item
                     </Button>
                   </div>
+
+                  {/* Quick-Pick Real DB SKUs */}
+                  {catalogProducts.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {catalogProducts.slice(0, 8).map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => handleAddItemByBarcode(p)}
+                          className="text-[11px] px-2 py-1 rounded border bg-muted/40 hover:bg-emerald-50 hover:border-emerald-300 transition"
+                        >
+                          + {p.name} ({formatINR(p.sellingPrice || p.mrp || 0)})
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Mode Toggles */}
                   <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-muted/40 rounded-lg text-xs">
@@ -359,13 +515,11 @@ export function Template1RetailOps({ me, onRefresh }: Template1Props) {
 
                   <div className="space-y-2 pt-2">
                     <Button
-                      onClick={() => {
-                        toast.success(`Direct UPI Invoice Generated! Paid ${formatINR(cartTotal)}. UTR settled.`);
-                        setCart([])
-                      }}
+                      onClick={handleCheckout}
+                      disabled={checkingOut || cart.length === 0}
                       className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
                     >
-                      <CreditCard className="w-4 h-4 mr-1.5" /> Instant Direct UPI / Cash Checkout
+                      <CreditCard className="w-4 h-4 mr-1.5" /> {checkingOut ? "Saving..." : "Instant Direct UPI / Cash Checkout"}
                     </Button>
                     <Button
                       variant="outline"
@@ -437,22 +591,33 @@ export function Template1RetailOps({ me, onRefresh }: Template1Props) {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (file) handleBillFileUpload(file)
+                  e.target.value = ""
+                }}
+              />
               {/* Upload Zone */}
               <div
-                onClick={handleSimulateScan}
+                onClick={() => fileInputRef.current?.click()}
                 className="border-2 border-dashed border-emerald-500/30 hover:border-emerald-500/60 transition-colors rounded-xl p-8 text-center cursor-pointer bg-muted/10 hover:bg-muted/30"
               >
                 <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto mb-3">
                   {scanning ? <RefreshCw className="w-6 h-6 animate-spin" /> : <UploadCloud className="w-6 h-6" />}
                 </div>
                 <div className="font-semibold text-sm">
-                  {scanning ? "Qwen2.5-VL Extracting Multi-Column Bill..." : "Click or Drop Distributor Invoice (JPG/PNG/PDF)"}
+                  {scanning ? "Extracting Purchase Bill..." : "Click to Upload Distributor Invoice (JPG/PNG/PDF)"}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
-                  Automatically extracts Supplier GSTIN, HSN codes, Batch No, Expiry, PTR/MRP, and 10+2 Free Schemes.
+                  Automatically extracts Supplier GSTIN, HSN codes, Batch No, Expiry, PTR/MRP, and adds items to inventory.
                 </p>
-                <Button size="sm" className="mt-3 bg-emerald-600 text-white text-xs" disabled={scanning}>
-                  {scanning ? "Processing OCR..." : "Simulate Live Bill Upload"}
+                <Button size="sm" type="button" className="mt-3 bg-emerald-600 text-white text-xs" disabled={scanning}>
+                  {scanning ? "Processing OCR..." : "Upload Bill Image"}
                 </Button>
               </div>
 

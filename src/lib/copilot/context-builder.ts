@@ -33,6 +33,24 @@ const TOP_K_TOOL_DOCS = 12
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
+export interface WorkspaceContext {
+  workspace?: string
+  vertical?: string
+  module?: string
+  recordId?: string
+  recordType?: string
+}
+
+export interface MemoryMetadata {
+  layer?: "organization" | "module" | "preference" | "insight"
+  module?: string
+  sourceTurnId?: string
+  confidence?: number
+  verified?: boolean
+  expiresAt?: string | null
+  updatedBy?: string
+}
+
 export interface CopilotSystemContext {
   tenantProfile: {
     businessName: string
@@ -44,6 +62,8 @@ export interface CopilotSystemContext {
     customSector: string | null
     assetPromoTrusted: boolean
   }
+  /** Active UI workspace/module context where the user invoked the Copilot. */
+  workspaceContext?: WorkspaceContext
   /** Top-k most relevant tool docs for the user's command (RAG). Empty if the
    * embeddings service is unavailable or no docs were indexed. */
   topToolDocs: Array<{ slug: string; description: string; similarity: number }>
@@ -151,7 +171,8 @@ function redactPiiWithFlag(text: string): { text: string; redacted: boolean } {
  */
 export async function buildCopilotSystemContext(
   tenantId: string,
-  userCommand?: string
+  userCommand?: string,
+  workspaceContext?: WorkspaceContext
 ): Promise<CopilotSystemContext> {
   let redacted = false
 
@@ -166,9 +187,12 @@ export async function buildCopilotSystemContext(
 
   // 2. RAG over the feature-doc vector index (if userCommand is provided)
   let topToolDocs: CopilotSystemContext["topToolDocs"] = []
-  if (userCommand && embeddingsAvailable()) {
+  const ragQuery = workspaceContext?.module
+    ? `${workspaceContext.module} ${userCommand || ""}`.trim()
+    : userCommand
+  if (ragQuery && embeddingsAvailable()) {
     try {
-      const queryEmb = await embed(userCommand)
+      const queryEmb = await embed(ragQuery)
       if (queryEmb) {
         const results = await vectorStore.search(queryEmb, COPILOT_DOCS_TENANT_ID, COPILOT_DOCS_CHATBOT_ID, TOP_K_TOOL_DOCS)
         // Each result's documentName is "Copilot Tool: <slug>" — extract the slug
@@ -187,18 +211,26 @@ export async function buildCopilotSystemContext(
     }
   }
 
-  // 3. Load per-tenant skill memory (durable facts)
+  // 3. Load per-tenant skill memory (durable facts, filtering expired entries)
   let tenantFacts: CopilotSystemContext["tenantFacts"] = []
   try {
     const memories = await db.copilotTenantSkillMemory.findMany({
       where: { tenantId },
       select: { skillSlug: true, facts: true },
     })
-    tenantFacts = memories.map((m) => {
-      let parsed: any = m.facts
-      try { parsed = JSON.parse(m.facts) } catch { /* keep raw */ }
-      return { skillSlug: m.skillSlug, facts: parsed }
-    })
+    const now = Date.now()
+    tenantFacts = memories
+      .map((m) => {
+        let parsed: any = m.facts
+        try { parsed = JSON.parse(m.facts) } catch { /* keep raw */ }
+        return { skillSlug: m.skillSlug, facts: parsed }
+      })
+      .filter((m) => {
+        const expiresAt = m.facts?._meta?.expiresAt
+        if (!expiresAt) return true
+        const ts = new Date(expiresAt).getTime()
+        return Number.isNaN(ts) || ts > now
+      })
   } catch {
     // ignore
   }
@@ -269,6 +301,7 @@ export async function buildCopilotSystemContext(
       customSector: tenant?.customSector || null,
       assetPromoTrusted: tenant?.assetPromoTrusted || false,
     },
+    workspaceContext,
     topToolDocs,
     tenantFacts,
     ownerDirectives: redactedOwnerDirectives,
@@ -290,6 +323,10 @@ export function formatContextForPlannerPrompt(ctx: CopilotSystemContext): string
   parts.push(`- Plan tier: ${ctx.tenantProfile.planTier}`)
   if (ctx.tenantProfile.city) parts.push(`- City: ${ctx.tenantProfile.city}`)
   if (ctx.tenantProfile.customSector) parts.push(`- Sector: ${ctx.tenantProfile.customSector}`)
+  if (ctx.workspaceContext && (ctx.workspaceContext.workspace || ctx.workspaceContext.module || ctx.workspaceContext.recordId)) {
+    const ws = ctx.workspaceContext
+    parts.push(`- Active workspace: ${ws.workspace || "dashboard"}${ws.module ? ` / module: ${ws.module}` : ""}${ws.vertical ? ` / vertical: ${ws.vertical}` : ""}${ws.recordId ? ` / selected ${ws.recordType || "record"}: ${ws.recordId}` : ""}`)
+  }
   parts.push("")
 
   // Top-k tool docs (RAG)
@@ -345,7 +382,8 @@ export function formatContextForPlannerPrompt(ctx: CopilotSystemContext): string
 export async function updateTenantSkillMemory(
   tenantId: string,
   skillSlug: string,
-  newFacts: Record<string, any>
+  newFacts: Record<string, any>,
+  meta?: MemoryMetadata
 ): Promise<void> {
   try {
     // Load existing
@@ -361,8 +399,11 @@ export async function updateTenantSkillMemory(
         merged = {}
       }
     }
-    // Merge (new facts win)
+    // Merge (new facts win); preserve/update optional provenance metadata
     merged = { ...merged, ...newFacts }
+    if (meta) {
+      merged._meta = { ...(merged._meta || {}), ...meta }
+    }
     await db.copilotTenantSkillMemory.upsert({
       where: { tenantId_skillSlug: { tenantId, skillSlug } },
       create: {
@@ -381,43 +422,100 @@ export async function updateTenantSkillMemory(
 }
 
 /**
- * Extract durable facts from a tool result. Heuristic (Phase E5):
- * if the tool slug starts with a known prefix, extract the relevant field
- * from the result. Returns null if no durable fact applies.
- *
- * Phase E7 will make this smarter (LLM-based extraction).
+ * List all tenant skill memories (tenant-isolated) with parsed facts & metadata.
+ */
+export async function listTenantMemories(tenantId: string) {
+  const rows = await db.copilotTenantSkillMemory.findMany({
+    where: { tenantId },
+    orderBy: { updatedAt: "desc" },
+  })
+  return rows.map((r) => {
+    let parsed: Record<string, any> = {}
+    try {
+      parsed = JSON.parse(r.facts) || {}
+    } catch {
+      parsed = { raw: r.facts }
+    }
+    const { _meta, ...facts } = parsed
+    return {
+      id: r.id,
+      skillSlug: r.skillSlug,
+      facts,
+      meta: (_meta || {}) as MemoryMetadata,
+      learnedAt: r.learnedAt,
+      updatedAt: r.updatedAt,
+    }
+  })
+}
+
+/**
+ * Delete a tenant skill memory entry (tenant-isolated).
+ */
+export async function deleteTenantMemory(tenantId: string, skillSlug: string): Promise<boolean> {
+  const deleted = await db.copilotTenantSkillMemory.deleteMany({
+    where: { tenantId, skillSlug },
+  })
+  return deleted.count > 0
+}
+
+/**
+ * Extract durable facts from a tool result across all domains.
  */
 export function extractDurableFacts(
   toolSlug: string,
   result: any
-): { skillSlug: string; facts: Record<string, any> } | null {
+): { skillSlug: string; facts: Record<string, any>; meta?: MemoryMetadata } | null {
   if (!result?.success || !result?.data) return null
+  const d = result.data
 
-  // Coaching: create_batch → lastBatchName
-  if (toolSlug === "coaching.create_batch") {
-    const name = result.data?.batch?.name
-    if (name) return { skillSlug: "coaching.create_batch", facts: { lastBatchName: name } }
+  if (toolSlug === "coaching.create_batch" && d?.batch?.name) {
+    return { skillSlug: toolSlug, facts: { lastBatchName: d.batch.name, lastBatchId: d.batch.id }, meta: { layer: "module", module: "coaching", verified: true } }
   }
-  // Coaching: enroll_student → lastStudentName
-  if (toolSlug === "coaching.enroll_student") {
-    const name = result.data?.student?.name
-    if (name) return { skillSlug: "coaching.enroll_student", facts: { lastStudentName: name } }
+  if (toolSlug === "coaching.enroll_student" && d?.student?.name) {
+    return { skillSlug: toolSlug, facts: { lastStudentName: d.student.name, lastStudentId: d.student.id }, meta: { layer: "module", module: "coaching", verified: true } }
   }
-  // Asset promotion: create → lastPromotionTitle + lastObjective
-  if (toolSlug === "asset-promotion.create") {
-    const title = result.data?.promotion?.title
-    const objective = result.data?.promotion?.objective || "offer"
-    if (title) return { skillSlug: "asset-promotion.create", facts: { lastPromotionTitle: title, lastObjective: objective } }
+  if (toolSlug === "asset-promotion.create" && d?.promotion?.title) {
+    return { skillSlug: toolSlug, facts: { lastPromotionTitle: d.promotion.title, lastObjective: d.promotion.objective || "offer" }, meta: { layer: "module", module: "marketing", verified: true } }
   }
-  // Salon: book_appointment → lastCustomerName + lastServiceId
   if (toolSlug === "salon.book_appointment") {
-    const name = result.data?.appointment?.customer?.name || result.data?.appointment?.customerName
-    if (name) return { skillSlug: "salon.book_appointment", facts: { lastCustomerName: name } }
+    const name = d?.appointment?.customer?.name || d?.appointment?.customerName
+    if (name) return { skillSlug: toolSlug, facts: { lastCustomerName: name }, meta: { layer: "module", module: "salon", verified: true } }
   }
-  // MSME: create_product → lastProductName
-  if (toolSlug === "msme.create_product") {
-    const name = result.data?.product?.name
-    if (name) return { skillSlug: "msme.create_product", facts: { lastProductName: name } }
+  if (toolSlug === "msme.create_product" && d?.product?.name) {
+    return { skillSlug: toolSlug, facts: { lastProductName: d.product.name, lastProductId: d.product.id }, meta: { layer: "module", module: "msme", verified: true } }
+  }
+  if (toolSlug === "msme.create_work_order" && d?.workOrder?.id) {
+    return { skillSlug: toolSlug, facts: { lastWorkOrderId: d.workOrder.id, lastWorkOrderNumber: d.workOrder.workOrderNumber }, meta: { layer: "module", module: "manufacturing", verified: true } }
+  }
+  if (toolSlug === "msme.create_project" && d?.project?.title) {
+    return { skillSlug: toolSlug, facts: { lastProjectTitle: d.project.title, lastProjectId: d.project.id }, meta: { layer: "module", module: "projects", verified: true } }
+  }
+  if ((toolSlug === "customer.create" || toolSlug === "customer.update") && d?.customer?.name) {
+    return { skillSlug: "customer.create", facts: { lastCustomerName: d.customer.name, lastCustomerId: d.customer.id }, meta: { layer: "organization", module: "crm", verified: true } }
+  }
+  if ((toolSlug === "invoice.create" || toolSlug === "msme.create_invoice") && (d?.invoice?.invoiceNumber || d?.invoiceNumber)) {
+    return { skillSlug: "invoice.create", facts: { lastInvoiceNumber: d?.invoice?.invoiceNumber || d?.invoiceNumber }, meta: { layer: "organization", module: "finance", verified: true } }
+  }
+  if (toolSlug === "supplier.create" && d?.supplier?.businessName) {
+    return { skillSlug: "supplier.create", facts: { lastSupplierName: d.supplier.businessName, lastSupplierId: d.supplier.id }, meta: { layer: "module", module: "inventory", verified: true } }
+  }
+  if (toolSlug === "purchase_order.create" && d?.poId) {
+    return { skillSlug: "purchase_order.create", facts: { lastPoId: d.poId, lastPoNumber: d.poNumber }, meta: { layer: "module", module: "inventory", verified: true } }
+  }
+  if (toolSlug === "ticket.create" && d?.ticket?.ticketNumber) {
+    return { skillSlug: "ticket.create", facts: { lastTicketNumber: d.ticket.ticketNumber, lastTicketId: d.ticket.id }, meta: { layer: "module", module: "support", verified: true } }
+  }
+  if (toolSlug === "broadcast.create" && d?.broadcast?.name) {
+    return { skillSlug: "broadcast.create", facts: { lastBroadcastName: d.broadcast.name }, meta: { layer: "module", module: "marketing", verified: true } }
+  }
+  if (toolSlug === "campaign.create" && d?.campaign?.name) {
+    return { skillSlug: "campaign.create", facts: { lastCampaignName: d.campaign.name }, meta: { layer: "module", module: "marketing", verified: true } }
+  }
+  if (toolSlug === "agency.create_client" && d?.client?.clientName) {
+    return { skillSlug: "agency.create_client", facts: { lastClientName: d.client.clientName }, meta: { layer: "module", module: "agency", verified: true } }
+  }
+  if (toolSlug === "travel.create_itinerary" && d?.itinerary?.title) {
+    return { skillSlug: "travel.create_itinerary", facts: { lastItineraryTitle: d.itinerary.title }, meta: { layer: "module", module: "travel", verified: true } }
   }
 
   return null

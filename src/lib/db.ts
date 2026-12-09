@@ -16,7 +16,8 @@ const globalForPrisma = globalThis as unknown as {
 const PRISMA_FINGERPRINT = `${PrismaClient.name}:${(PrismaClient as any).version || 'v1'}`
 
 const cachedMissingSearchLog = !!globalForPrisma.prisma &&
-  typeof (globalForPrisma.prisma as unknown as { searchLog?: unknown }).searchLog === "undefined"
+  (typeof (globalForPrisma.prisma as unknown as { searchLog?: unknown }).searchLog === "undefined" ||
+   typeof (globalForPrisma.prisma as unknown as { warehouse?: unknown }).warehouse === "undefined")
 
 if (globalForPrisma.prismaClientFreshKey !== PRISMA_FINGERPRINT || cachedMissingSearchLog) {
   if (globalForPrisma.prisma) {

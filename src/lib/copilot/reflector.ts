@@ -35,16 +35,75 @@ export interface ReflectionResult {
   finishSummary?: string
 }
 
+function getByDotPath(obj: any, dotPath: string): any {
+  if (!obj || !dotPath) return undefined
+  return dotPath.split(".").reduce((acc, part) => (acc == null ? undefined : acc[part]), obj)
+}
+
+/**
+ * Evaluate a declarative CopilotTool.successCheck predicate against a tool result.
+ * Supports:
+ *   - { path: "data.ok", equals: true }
+ *   - { path: "data.product.id", exists: true }
+ *   - { path: "data.items", minLength: 1 }
+ *   - { field: "status", op: "eq"|"ne"|"gt"|"gte"|"exists", value: ... }
+ */
+export function evaluateSuccessCheck(result: any, successCheck: any): { passed: boolean; reason?: string } {
+  if (!successCheck) return { passed: true }
+  let check = successCheck
+  if (typeof check === "string") {
+    try {
+      check = JSON.parse(check)
+    } catch {
+      return { passed: true }
+    }
+  }
+  if (!check || typeof check !== "object") return { passed: true }
+
+  const targetPath = check.path || check.field
+  if (!targetPath) return { passed: true }
+
+  // Support both `data.foo` (relative to result) and `foo` (relative to result or result.data)
+  let actual = getByDotPath(result, targetPath)
+  if (actual === undefined && !targetPath.startsWith("data.") && targetPath !== "success") {
+    actual = getByDotPath(result?.data, targetPath)
+  }
+
+  if ("equals" in check && actual !== check.equals) {
+    return { passed: false, reason: `Postcondition failed: expected ${targetPath} === ${JSON.stringify(check.equals)}, got ${JSON.stringify(actual)}` }
+  }
+  if (check.exists && (actual === undefined || actual === null || actual === "")) {
+    return { passed: false, reason: `Postcondition failed: expected ${targetPath} to exist` }
+  }
+  if (typeof check.minLength === "number" && (!Array.isArray(actual) || actual.length < check.minLength)) {
+    return { passed: false, reason: `Postcondition failed: expected ${targetPath}.length >= ${check.minLength}` }
+  }
+  if (check.op) {
+    switch (check.op) {
+      case "eq":
+        if (actual !== check.value) return { passed: false, reason: `Postcondition failed: ${targetPath} !== ${JSON.stringify(check.value)}` }
+        break
+      case "ne":
+        if (actual === check.value) return { passed: false, reason: `Postcondition failed: ${targetPath} === ${JSON.stringify(check.value)}` }
+        break
+      case "exists":
+        if (actual == null) return { passed: false, reason: `Postcondition failed: ${targetPath} missing` }
+        break
+    }
+  }
+  return { passed: true }
+}
+
 // ─── Public API ────────────────────────────────────────────────────────────
 
 /**
  * Reflect on the result of a tool execution and decide what to do next.
  *
- * Heuristic (Phase E2 — no LLM call):
- *   - Tool returned success + has more steps → continue
- *   - Tool returned success + last step → finish
+ * Heuristic + declarative successCheck verification:
+ *   - Tool returned success + successCheck passed + more steps → continue
+ *   - Tool returned success + successCheck passed + last step → finish
  *   - Tool returned "not yet wired" (stub) → ask_user (escalate, don't retry)
- *   - Tool returned failure + retries left → replan (try once)
+ *   - Tool returned failure or failed successCheck + retries left → replan
  *   - Tool returned failure + no retries left → escalate_handoff
  *   - askUserCountInARow ≥ 3 → escalate_handoff
  */
@@ -57,8 +116,9 @@ export function reflect(params: {
   askUserCountInARow: number
   stepIndex: number
   totalSteps: number
+  successCheck?: any
 }): ReflectionResult {
-  const { toolSlug, result, isLastStep, isStubTool, retriesLeft, askUserCountInARow } = params
+  const { toolSlug, result, isLastStep, isStubTool, retriesLeft, askUserCountInARow, successCheck } = params
 
   // 1. If we've asked the user 3+ times in a row without progress, escalate
   if (askUserCountInARow >= 3) {
@@ -78,8 +138,21 @@ export function reflect(params: {
     }
   }
 
-  // 3. Tool succeeded
+  // 3. Tool succeeded — verify declarative postconditions if configured
   if (result?.success) {
+    const verification = evaluateSuccessCheck(result, successCheck)
+    if (!verification.passed) {
+      if (retriesLeft > 0) {
+        return {
+          outcome: "replan",
+          reason: `Step '${toolSlug}' verification failed: ${verification.reason}. Will re-plan with ${retriesLeft} retries left.`,
+        }
+      }
+      return {
+        outcome: "escalate_handoff",
+        reason: `Step '${toolSlug}' verification failed and no retries left: ${verification.reason}`,
+      }
+    }
     if (isLastStep) {
       return {
         outcome: "finish",
