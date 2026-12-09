@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://redis.io",
+    "name": "MULTI | Docs",
+    "snippet": "ACL categories: This command's behavior varies in clustered Redis environments. See the multi - key operations page for more information.",
+    "host_name": "redis.io",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://grants.nih.gov",
+    "name": "Multi-Project Instructions for NIH and Other PHS Agencies",
+    "snippet": "Each Senior/ Key Person, including the PD/PI, is allowed one Biographical Sketch Common Form and NIH Biographical Sketch Supplement for the entire application. 218 pages",
+    "host_name": "grants.nih.gov",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.ghs.com",
+    "name": "MULTI Integrated Development Environment",
+    "snippet": "MULTI lets developers easily find and fix difficult bugs, pinpoint performance bottlenecks, and prevent future problems. MULTI lowers the cost to deliver on- ...",
+    "host_name": "www.ghs.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://curl.se",
+    "name": "libcurl - multi interface overview",
+    "snippet": "Name. libcurl- multi - how to use the multi interface. Description. This is an overview on how to use the libcurl multi interface in your C programs.",
+    "host_name": "curl.se",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://aws.amazon.com",
+    "name": "Amazon RDS Multi AZ Deployments",
+    "snippet": "RDS multi -AZ deployments provide enhanced availability and durability for your RDS database instances, making them a natural fit for production database ...",
+    "host_name": "aws.amazon.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://pubmed.ncbi.nlm.nih.gov",
+    "name": "Multi-scaled transcriptomics of chronically inflamed nasal",
+    "snippet": "by G Liao · 2025 · Cited by 30 — Multi -scaled transcriptomics of chronically inflamed nasal epithelium reveals immune-epithelial dynamics and tissue remodeling in nasal polyp ...",
+    "host_name": "pubmed.ncbi.nlm.nih.gov",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  }
+]

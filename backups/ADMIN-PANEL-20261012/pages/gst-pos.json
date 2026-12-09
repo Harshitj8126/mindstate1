@@ -1,0 +1,35 @@
+{
+  "code": 200,
+  "data": {
+    "description": "",
+    "external": {
+      "icon": {
+        "https://www.cbic.gov.in/documents/10180/327491/$%7BbaseUrl%7D/favicon.ico": {}
+      }
+    },
+    "html": "<html xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemalocation=\"http://www.thymeleaf.org\" lang=\"en\"><head>\n    <meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">\n    <link rel=\"icon\" href=\"${baseUrl}/favicon.ico\">\n    <title>Your request cannot be processed</title>\n    <style>\n      ::-moz-selection {\n        background: #b3d4fc;\n        text-shadow: none;\n      }\n\n      ::selection {\n        background: #b3d4fc;\n        text-shadow: none;\n      }\n\n      html {\n        padding: 30px 10px;\n        font-size: 20px;\n        line-height: 1.4;\n        color: #737373;\n        background: #3e8acc;\n        -webkit-text-size-adjust: 100%;\n        -ms-text-size-adjust: 100%;\n      }\n\n      html,\n      input {\n        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;\n      }\n\n      body {\n        max-width: 1000px;\n        _width: 500px;\n        padding: 30px 20px 50px;\n        border: 1px solid #b3b3b3;\n        border-radius: 4px;\n        margin: 0 auto;\n        box-shadow: 0 1px 10px #a7a7a7, inset 0 1px 0 #fff;\n        background: #fcfcfc;\n      }\n\n      h1 {\n        margin: 0 10px;\n        font-size: 50px;\n        text-align: center;\n      }\n\n      h1 span {\n        color: #bbb;\n      }\n\n      h3 {\n        margin: 1.5em 0 0.5em;\n      }\n\n      p {\n        margin: 1em 0;\n      }\n\n      ul {\n        padding: 0 0 0 40px;\n        margin: 1em 0;\n      }\n\n      .container {\n        max-width: 800px;\n        _width: 380px;\n        margin: 0 auto;\n      }\n    </style>\n  </head>\n  <body>\n    <div class=\"container\">\n      <h1>Your request cannot be processed</h1>\n\n      <p>Sorry, an error has occurred.</p>\n\n      <span>Status:</span>&nbsp;<span>Not Found</span>&nbsp;(<span>Not Found</span>)<br>\n      \n    </div>\n  \n\n</body></html>",
+    "httpStatus": 404,
+    "httpStatusText": "Not Found",
+    "metadata": {
+      "lang": "en"
+    },
+    "title": "Your request cannot be processed",
+    "url": "https://www.cbic.gov.in/documents/10180/327491/Place-of-Supply.pdf",
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 546,
+      "tokens": 546
+    },
+    "warning": "Target URL returned error 404: Not Found"
+  },
+  "meta": {
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 546,
+      "tokens": 546
+    }
+  },
+  "status": 20000
+}

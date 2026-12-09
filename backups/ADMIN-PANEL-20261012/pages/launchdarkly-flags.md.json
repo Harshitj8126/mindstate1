@@ -1,0 +1,31 @@
+{
+  "code": 200,
+  "data": {
+    "description": "",
+    "external": {},
+    "html": "<html><head><meta name=\"color-scheme\" content=\"light dark\"></head><body><pre style=\"word-wrap: break-word; white-space: pre-wrap;\">&gt; ## Documentation Index\n&gt; Fetch the documentation index at: https://launchdarkly.com/docs/llms.txt\n&gt; Use this file to discover all available pages before exploring further.\n&gt; For broader context, fetch the full documentation at: https://launchdarkly.com/docs/llms-full.txt (large file).\n\n# Page Not Found\n\nThe requested page could not be found.\n\n## Related topics\n\n- [List dependent feature flags](https://launchdarkly.com/docs/api/feature-flags-beta/list-dependent-feature-flags.md)\n- [List dependent feature flags by environment](https://launchdarkly.com/docs/api/feature-flags-beta/list-dependent-feature-flags-by-environment.md)\n- [Get expiring user targets for feature flag](https://launchdarkly.com/docs/api/feature-flags/get-expiring-user-targets-for-feature-flag.md)\n</pre></body></html>",
+    "httpStatus": 404,
+    "httpStatusText": "",
+    "metadata": {
+      "color-scheme": "light dark"
+    },
+    "title": "",
+    "url": "https://docs.launchdarkly.com/home/feature-flags.md",
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 221,
+      "tokens": 221
+    },
+    "warning": "Target URL returned error 404: Not Found"
+  },
+  "meta": {
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 221,
+      "tokens": 221
+    }
+  },
+  "status": 20000
+}

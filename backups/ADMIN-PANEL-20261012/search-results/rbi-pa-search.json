@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://vegaah.com/Compliance%20&%20Regulations",
+    "name": "RBI e-Mandate Framework for Recurring Payments",
+    "snippet": "Under the RBI e - mandate regulations, every automated transaction must be backed by explicit customer consent and authentication, ensuring complete user control. Read more",
+    "host_name": "vegaah.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://payproglobal.com/Answers",
+    "name": "What is India's RBI e-Mandate? Recurring Payment Rules",
+    "snippet": "Aug 19, 2026 — UPI Auto Pay connects to the customer's UPI ID, processing debits automatically through recognized UPI applications",
+    "host_name": "payproglobal.com",
+    "rank": 1,
+    "date": "Aug 19, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.linkedin.com/news/story",
+    "name": "RBI revises e-mandate rules for payments",
+    "snippet": "Apr 22, 2026 — Payment Limits: The RBI allows automatic payments without extra approval (AFA) up to certain amounts: Standard Limit: Up to ₹15,000 for most ... Read more",
+    "host_name": "www.linkedin.com",
+    "rank": 2,
+    "date": "Apr 22, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.rbi.org.in/Scripts/NotificationUser",
+    "name": "Notifications| Official Website of Reserve Bank of India",
+    "snippet": "Aug 21, 2019 — The cap / limit for e - mandate based recurring transactions without AFA will be ₹ 2,000/- per transaction . Transactions above this cap shall be ... Read more",
+    "host_name": "www.rbi.org.in",
+    "rank": 3,
+    "date": "Aug 21, 2019",
+    "favicon": ""
+  },
+  {
+    "url": "https://shopify.engineering",
+    "name": "Navigating Recurring Payments in India: A Backend",
+    "snippet": "Jun 29, 2022 — Recurring payments up to and including the RBI threshold amount can be automatically collected with a successfully registered e - mandate in place ... Read more",
+    "host_name": "shopify.engineering",
+    "rank": 4,
+    "date": "Jun 29, 2022",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.chargebee.com/docs/payments/billing",
+    "name": "How to prepare for e-mandate changes by RBI (Payment",
+    "snippet": "RBI has made new changes from 1st Oct 2021 on the E - mandate . all recurring payments are going to take X+3 days … manage chargebacks, fraud and refunds when ...",
+    "host_name": "www.chargebee.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://amlegals.com",
+    "name": "Compliance Checklist Under RBI's E-Mandate Framework",
+    "snippet": "Jun 19, 2026 — The 2026 Framework introduces material changes to how e - mandates are registered, processed, modified, and communicated, with direct compliance ...",
+    "host_name": "amlegals.com",
+    "rank": 6,
+    "date": "Jun 19, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://support.stripe.com/questions",
+    "name": "RBI e-mandate regulations FAQs",
+    "snippet": "An e - mandate is a form of authorization provided by cardholders to issuing banks that grants permission for recurring payments to be collected from the card. Read more",
+    "host_name": "support.stripe.com",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  }
+]

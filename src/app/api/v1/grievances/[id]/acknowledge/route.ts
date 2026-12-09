@@ -1,0 +1,9 @@
+import { NextRequest } from "next/server"
+import { getAuthContext, json, errorResponse } from "@/lib/api-helpers"
+import { acknowledgeGrievance } from "@/lib/grievance-service"
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const ctx = await getAuthContext(req); if (!ctx) return errorResponse("Not authenticated", 401)
+  const { id } = await params
+  try { await acknowledgeGrievance(ctx.tenant.id, id, ctx.user.id); return json({ ok: true }) }
+  catch (e: any) { return errorResponse(e.message, 400) }
+}

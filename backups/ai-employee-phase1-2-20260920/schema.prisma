@@ -1,0 +1,3463 @@
+// MindStack AI — Prisma schema
+// Multi-tenant white-label AI chatbot + inventory sync platform for India's MSMEs.
+// Adapted for SQLite (no native enums/JSON — use String + app-layer validation).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Tenants (one per registered business) ───────────────────────────────────
+model Tenant {
+  id              String   @id @default(cuid())
+  name            String // business name
+  businessType    String   @default("retail") // restaurant|medical_store|retail|salon|real_estate|electronics|auto_service|travel|agency|msme
+  planTier        String   @default("growth") // student|starter|growth|professional|business
+  whatsappNumber  String?
+  city            String?
+  state           String? // Indian state for GST place-of-supply determination
+  // GST registration (PRD §5.2 — required for GST-compliant invoices)
+  gstin           String? // 15-digit GSTIN, e.g. 27AAACR5055K1Z5
+  legalName       String? // registered legal name (different from business display name)
+  pan             String? // for TDS + e-invoice
+  gstScheme       String   @default("regular") // regular|composition|exempt
+  // Per-business-type GST configuration JSON
+  // e.g. { defaultGstRate: 18, hsnMappings: {...}, exemptItems: [...], reverseChargeApplies: false }
+  gstConfigJson   String?
+  status          String   @default("active") // active|suspended|cancelled
+  queryCountMonth Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  users                 User[]
+  chatbots              Chatbot[]
+  documents             KnowledgeDocument[]
+  inventoryItems        InventoryItem[]
+  posConnections        PosConnection[]
+  conversations         Conversation[]
+  analyticsEvents       AnalyticsEvent[]
+  subscription          Subscription?
+  invoices              Invoice[]
+  universalInvoices     UniversalInvoice[]
+  universalInvoiceItems UniversalInvoiceItem[]
+  universalInvoiceTaxes UniversalInvoiceTax[]
+  universalPayments     UniversalPayment[]
+  onboardingProgress    OnboardingProgress?
+  crmLeads              CrmLead[]
+  crmProperties         CrmProperty[]
+  crmFollowUps          CrmFollowUp[]
+  restMenuItems         RestMenuItem[]
+  restReservations      RestReservation[]
+  restDailySpecials     RestDailySpecial[]
+  medDrugs              MedDrug[]
+  medPrescriptions      MedPrescription[]
+  medRefills            MedRefill[]
+  elecProducts          ElecProduct[]
+  elecSales             ElecSale[]
+  elecServiceReqs       ElecServiceRequest[]
+  travelBookings        TravelBooking[]
+  travelItineraries     TravelItinerary[]
+  travelCustomers       TravelCustomer[]
+  autoVehicles          AutoVehicle[]
+  autoJobCards          AutoJobCard[]
+  autoServiceHistory    AutoServiceRecord[]
+  salonAppointments     SalonAppointment[]
+  salonServices         SalonService[]
+  salonStylists         SalonStylist[]
+  salonCustomers        SalonCustomer[]
+  salonProducts         SalonProduct[]
+  salonStockMovements   SalonStockMovement[]
+  salonBlockedSlots     SalonBlockedSlot[]
+  salonWorkSchedules    SalonWorkSchedule[]
+  salonNotificationLogs SalonNotificationLog[]
+  salonServiceProducts   SalonServiceProduct[]
+  salonMembershipPlans   SalonMembershipPlan[]
+  salonMemberships      SalonMembership[]
+  salonLoyaltyLogs       SalonLoyaltyLog[]
+  salonGiftVouchers      SalonGiftVoucher[]
+  salonInvoices          SalonInvoice[]
+  salonInvoiceItems      SalonInvoiceItem[]
+  salonPayments          SalonPayment[]
+  salonAttendance        SalonAttendance[]
+  salonLeaves            SalonLeave[]
+  salonCommissionLogs    SalonCommissionLog[]
+  salonWaitlist          SalonWaitlist[]
+  salonWalkInQueue       SalonWalkInToken[]
+  salonPackages          SalonPackage[]
+  salonConsultationForms SalonConsultationForm[]
+  salonFeedback          SalonFeedback[]
+  salonSlotHolds         SalonSlotHold[]
+  salonCampaigns         SalonCampaign[]
+  agencyClients         AgencyClient[]
+  knowledgeFolders      KnowledgeFolder[]
+  customers             Customer[]
+  orderEvents           OrderEvent[]
+  broadcasts            Broadcast[]
+  reminderRules         ReminderRule[]
+  segments              Segment[]
+  aiProposals           AiActionProposal[]
+  insightReports        InsightReport[]
+  ownerCommands         OwnerCommand[]
+  checklistItems        DailyChecklistItem[]
+  staffSchedules        StaffSchedule[]
+  revenueTargets        RevenueTarget[]
+  aiRoleConfigs         AiEmployeeRoleConfig[]
+  scheduledJobs         ScheduledJob[]
+  aiActionLogs          AiActionLog[]
+  campaignSequences     CampaignSequence[]
+  contentDrafts         ContentDraft[]
+  usageRecords          UsageRecord[]
+  // ─── Part 5 + 6: Kirana vertical ───────────────────────────────────────────
+  billScans             BillScan[]
+  kiranaBriefings       KiranaBriefing[]
+  storeDirectory        StoreDirectory?
+  stockMovements        StockMovement[]
+  customerLedgerEntries CustomerLedgerEntry[]
+  suppliers             Supplier[]
+  purchaseRecords       PurchaseRecord[]
+  returnRecords         ReturnRecord[]
+  carts                 Cart[]
+  counters              Counter[]
+  // ─── Gap fixes ─────────────────────────────────────────────────────────────
+  promotions            Promotion[]
+  auditLogs             AuditLog[]
+  expenses              Expense[]
+  expenseCategories     ExpenseCategory[]
+  bankAccounts          BankAccount[]
+  cashbankTransactions  CashbankTransaction[]
+  bills                 Bill[]
+  // ─── Remaining gap fixes ───────────────────────────────────────────────────
+  chartOfAccounts       ChartOfAccounts[]
+  journalEntries        JournalEntry[]
+  financialPeriods      FinancialPeriod[]
+  purchaseReturns       PurchaseReturn[]
+  qualityInspections    QualityInspection[]
+  purchaseOrders        PurchaseOrder[]
+  goodsReceivedNotes    GoodsReceivedNote[]
+  searchLogs            SearchLog[]
+  deliveryOrders        DeliveryOrder[]
+
+  @@index([status])
+}
+
+// ─── Users (dashboard users — multiple per tenant) ───────────────────────────
+model User {
+  id              String    @id @default(cuid())
+  tenantId        String
+  email           String    @unique
+  hashedPassword  String?
+  name            String?
+  role            String    @default("owner") // owner|admin|viewer
+  preferredLocale String    @default("en") // en|hi|bn|te|mr|ta|gu|ur|kn|or|pa|ml|as|bho
+  lastLogin       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessions Session[]
+
+  @@index([tenantId])
+}
+
+// ─── Sessions (JWT refresh tokens / persistent logins) ───────────────────────
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─── Onboarding progress (5-step checklist) ──────────────────────────────────
+model OnboardingProgress {
+  id            String    @id @default(cuid())
+  tenantId      String    @unique
+  step1Named    Boolean   @default(false) // Name your chatbot
+  step2Uploaded Boolean   @default(false) // Upload a document
+  step3Whatsapp Boolean   @default(false) // Set WhatsApp number
+  step4Widget   Boolean   @default(false) // Copy widget code
+  step5Test     Boolean   @default(false) // Send a test message
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ─── Chatbots (one tenant can have multiple on Professional/Business tiers) ──
+model Chatbot {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  name               String   @default("AI Assistant")
+  avatarUrl          String?
+  brandColor         String   @default("#145A32") // deep green (no-blue rule)
+  tone               String   @default("friendly") // formal|friendly|casual
+  welcomeMsg         String   @default("Namaste! How can I help you today?")
+  fallbackMsg        String   @default("I'm sorry, I don't have that information right now. Please call us for details.")
+  escalationMsg      String   @default("Let me connect you with our team. Please call us or we'll get back to you shortly.")
+  language           String   @default("auto") // auto|en|hi|bn|te|mr|ta|gu|ur|kn|or|pa|ml|as|bho
+  primaryLanguage    String   @default("auto") // preferred language for the chatbot (auto = detect per message)
+  businessHoursStart String   @default("09:00")
+  businessHoursEnd   String   @default("21:00")
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  documents     KnowledgeDocument[]
+  conversations Conversation[]
+
+  @@index([tenantId])
+}
+
+// ─── Knowledge documents (uploaded files) ────────────────────────────────────
+model KnowledgeDocument {
+  id           String   @id @default(cuid())
+  tenantId     String
+  chatbotId    String
+  folderId     String? // optional: which knowledge folder this belongs to
+  filename     String
+  originalName String
+  fileType     String // pdf|docx|xlsx|csv|txt|image
+  content      String // extracted full text
+  status       String   @default("processing") // queued|processing|active|error
+  chunkCount   Int      @default(0)
+  pageCount    Int      @default(0)
+  errorMessage String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant  Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chatbot Chatbot          @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
+  folder  KnowledgeFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  chunks  DocumentChunk[]
+
+  @@index([tenantId])
+  @@index([chatbotId])
+  @@index([folderId])
+}
+
+// ─── Knowledge folders (organize documents into categories) ──────────────────
+model KnowledgeFolder {
+  id          String   @id @default(cuid())
+  tenantId    String
+  chatbotId   String?
+  name        String // e.g. "Warranty Cards", "Employee Data", "Past Orders"
+  description String? // tells the chatbot when to refer to this folder
+  color       String   @default("#145A32") // for UI display
+  icon        String   @default("folder") // lucide icon name
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  documents KnowledgeDocument[]
+
+  @@index([tenantId])
+  @@index([chatbotId])
+}
+
+// ─── Document chunks (for RAG retrieval) ─────────────────────────────────────
+model DocumentChunk {
+  id         String   @id @default(cuid())
+  documentId String
+  tenantId   String
+  chatbotId  String
+  chunkIndex Int
+  text       String
+  // BM25 term-frequency map stored as JSON: { [term]: saturatedTf }
+  terms      String
+  // Raw token count of the chunk — used for BM25 length normalization
+  wordCount  Int      @default(0)
+  // 384-dim embedding from Xenova/all-MiniLM-L6-v2, stored as JSON array of floats.
+  // Populated by documents/route.ts after chunking. Null for legacy chunks that
+  // haven't been re-indexed yet (Phase 2). When null, retrieval falls back to
+  // BM25 only for that chunk.
+  embedding  String?
+  createdAt  DateTime @default(now())
+
+  document KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([tenantId])
+  @@index([chatbotId])
+}
+
+// ─── Inventory items (live POS sync) ─────────────────────────────────────────
+model InventoryItem {
+  id                String    @id @default(cuid())
+  tenantId          String
+  skuId             String
+  name              String
+  category          String    @default("General")
+  description       String?
+  unitPrice         Float     @default(0) // sell price (MRP or below)
+  quantityInStock   Float     @default(0)
+  unitOfMeasure     String    @default("unit") // piece|kg|litre|dozen|carton|box|pack
+  isAvailable       Boolean   @default(true)
+  lowStockThreshold Float     @default(5)
+  lastSyncedAt      DateTime?
+  // ─── Kirana vertical (Part 5) ─────────────────────────────────────────────
+  mrp               Float? // Maximum Retail Price
+  hsnCode           String? // HSN/SAC code for GST
+  gstRate           Float? // GST % (0/5/12/18/28)
+  brand             String?
+  barcode           String?
+  expiryDate        DateTime?
+  costPrice         Float? // wholesale price
+  packSize          String? // "100g", "1L", "500ml"
+  source            String    @default("manual") // manual|bill_scan
+  linkedBillScanId  String?
+  tags              String? // JSON array: ["parle-g", "snack", "100g"] for fast filtering
+  // ─── Super POS + BizzAI (Part 6) ──────────────────────────────────────────
+  barcodeType       String? // EAN13|EAN8|UPC|CODE128|CODE39|QR|INTERNAL
+  imageUrl          String?
+  reorderLevel      Float     @default(10)
+  supplierId        String?
+  reservedStock     Float     @default(0)
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, barcode])
+  @@index([tenantId])
+  @@index([skuId])
+  @@index([source])
+  @@index([brand])
+  @@index([barcode])
+  @@index([supplierId])
+  @@index([category])
+  @@index([isActive])
+}
+
+// ─── POS connections ─────────────────────────────────────────────────────────
+model PosConnection {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  posType             String // tally|vyapar|petpooja|marg|zoho|urbanpiper|csv
+  syncIntervalMinutes Int       @default(15)
+  lastSyncAt          DateTime?
+  status              String    @default("connected") // connected|syncing|error|disconnected
+  config              String // JSON: connection-specific settings
+  skuCount            Int       @default(0)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  syncLogs PosSyncLog[]
+
+  @@index([tenantId])
+}
+
+model PosSyncLog {
+  id              String    @id @default(cuid())
+  posConnectionId String
+  status          String // success|error|partial
+  itemsSynced     Int       @default(0)
+  message         String?
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+
+  posConnection PosConnection @relation(fields: [posConnectionId], references: [id], onDelete: Cascade)
+
+  @@index([posConnectionId])
+}
+
+// ─── Conversations & messages ────────────────────────────────────────────────
+model Conversation {
+  id                     String   @id @default(cuid())
+  tenantId               String
+  chatbotId              String
+  channel                String   @default("widget") // whatsapp|widget|demo
+  customerIdentifierHash String // SHA-256
+  sessionId              String
+  startedAt              DateTime @default(now())
+  lastMessageAt          DateTime @default(now())
+  messageCount           Int      @default(0)
+  escalated              Boolean  @default(false)
+  resolved               Boolean  @default(false)
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chatbot  Chatbot   @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
+  messages Message[]
+  crmLeads CrmLead[]
+
+  @@index([tenantId])
+  @@index([chatbotId])
+  @@index([channel])
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  conversationId  String
+  role            String // user|assistant
+  content         String
+  modelUsed       String?
+  responseMs      Int      @default(0)
+  cacheHit        Boolean  @default(false)
+  confidence      Float?
+  knowledgeSource String? // business-docs|general|inventory|cache|fallback — for analytics
+  createdAt       DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([knowledgeSource])
+}
+
+// ─── Analytics events (raw event log) ────────────────────────────────────────
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  tenantId   String
+  chatbotId  String?
+  eventType  String // query_received|query_answered|query_fallback|escalation_triggered|session_started|document_uploaded|sync_completed|whatsapp_message_sent
+  properties String // JSON
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([eventType])
+  @@index([createdAt])
+}
+
+// ─── Billing ─────────────────────────────────────────────────────────────────
+model Subscription {
+  id                 String    @id @default(cuid())
+  tenantId           String    @unique
+  plan               String    @default("growth") // student|starter|growth|professional|business
+  status             String    @default("trialing") // trialing|active|halted|cancelled
+  amount             Float     @default(999)
+  currency           String    @default("INR")
+  currentPeriodStart DateTime  @default(now())
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoices Invoice[]
+
+  @@index([tenantId])
+}
+
+model Invoice {
+  id             String   @id @default(cuid())
+  tenantId       String
+  subscriptionId String?
+  amount         Float
+  status         String   @default("paid") // paid|pending|failed
+  periodStart    DateTime
+  periodEnd      DateTime
+  invoiceNumber  String?
+  createdAt      DateTime @default(now())
+
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// UNIVERSAL INVOICE SYSTEM — Enterprise-grade invoicing across all 10 business
+// types. Polymorphic design (one table serves invoices, credit notes, purchase
+// bills, quotations, estimates), per-line tax snapshot (immutable when master
+// rates change — crucial for GST audit), sequential FY-wise numbering per
+// tenant with auto-reset every April 1.
+//
+// Inspired by akaunting (MIT) polymorphic Document model + crater (MIT)
+// SerialNumberFormatter placeholder parser + invoice-ninja checkEntityNumber
+// retry loop. Adapted for India: CGST/SGST/IGST split per line based on
+// place-of-supply, GSTR-1 export ready.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model UniversalInvoice {
+  id              String   @id @default(cuid())
+  tenantId        String
+  // PRD §5.2: invoice type — one table, polymorphic
+  kind            String   @default("invoice") // invoice|credit_note|purchase_bill|quotation|estimate|proforma
+  invoiceNumber   String   @unique // INV/2025-26/0001 (sequential per tenant)
+  referenceNumber String? // PO number / external reference
+  customerId      String? // optional FK to Customer (nullable for walk-ins)
+  appointmentId   String? // for salon/medical: link back to appointment
+  // Snapshot of customer at issue time (GST audit — historical must be immutable)
+  customerName    String
+  customerPhone   String?
+  customerEmail   String?
+  customerGstin   String? // B2B invoices
+  customerAddress String?
+  customerState   String? // for place-of-supply
+  // Status + payment
+  status          String   @default("draft") // draft|sent|viewed|partial|paid|void|cancelled
+  paymentStatus   String   @default("unpaid") // unpaid|partial|paid|overpaid
+  paymentMethod   String? // cash|upi|card|wallet|razorpay|cashfree|membership|loyalty|voucher|split
+  splitPaymentsJson String? // JSON: [{method, amount, reference}]
+  // Dates
+  issuedAt        DateTime @default(now())
+  dueAt           DateTime?
+  paidAt          DateTime?
+  voidedAt        DateTime?
+  voidReason      String?
+  // Place of supply + inter-state determination (PRD §5.2)
+  placeOfSupply   String? // state name
+  isIntraState    Boolean  @default(true) // derived from supplier state vs customer state
+  // Money fields (all in INR)
+  subtotalServices Float  @default(0)
+  subtotalProducts Float  @default(0)
+  subtotalDiscount Float  @default(0)
+  totalTaxable    Float    @default(0)
+  cgstAmount      Float    @default(0)
+  sgstAmount      Float    @default(0)
+  igstAmount      Float    @default(0)
+  cessAmount      Float    @default(0) // for sin goods + some luxury
+  roundOff        Float    @default(0)
+  grandTotal      Float    @default(0)
+  paidAmount      Float    @default(0)
+  balanceDue      Float    @default(0)
+  // Deposit adjustment (PRD §5.1)
+  depositAdjusted Float    @default(0)
+  // Loyalty earned this invoice (PRD §10.3)
+  loyaltyEarned   Int      @default(0)
+  // PDF + template
+  templateName    String   @default("default") // business-type-specific template
+  pdfUrl          String?
+  // Recurring + parent
+  recurringInvoiceId String?
+  parentId        String? // for credit notes linked to original invoice
+  // E-invoice (IRN + QR — India mandate for B2B ≥ ₹50,000)
+  eInvoiceData    String? // JSON: {irn, ackNo, ackDate, signedQrCode}
+  // Notes
+  notes           String? // customer-visible
+  internalNotes   String? // staff-only
+  terms           String? // terms & conditions
+  footer          String? // footer text on PDF
+  // Metadata
+  cashierId       String? // userId
+  branchId        String?
+  createdBy        String? // ai_whatsapp|ai_instagram|ai_website|front_desk|owner
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant        Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items         UniversalInvoiceItem[]
+  taxSnapshot   UniversalInvoiceTax[]
+  payments      UniversalPayment[]
+
+  @@index([tenantId])
+  @@index([invoiceNumber])
+  @@index([customerId])
+  @@index([kind, status])
+  @@index([issuedAt])
+  @@index([paymentStatus])
+}
+
+// ─── Universal Invoice Line Items (polymorphic reference) ──────────────────
+model UniversalInvoiceItem {
+  id              String   @id @default(cuid())
+  tenantId        String
+  invoiceId       String
+  itemType        String // service|product|package|fee|discount|tax
+  referenceId     String? // polymorphic: serviceId | productId | packageId (no FK)
+  referenceType   String? // SalonService|SalonProduct|InventoryItem|RestaurantMenuItem|MedDrug|ElecProduct etc.
+  name            String
+  description     String?
+  hsnOrSac        String? // HSN for products, SAC for services
+  quantity        Float    @default(1)
+  unit           String   @default("pcs") // pcs|kg|ltr|hrs|session
+  unitPrice       Float
+  discountPct     Float    @default(0)
+  discountAmount  Float    @default(0)
+  gstRate         Float    @default(18) // %
+  // CGST/SGST/IGST split per line (computed at issue time)
+  cgstAmount      Float    @default(0)
+  sgstAmount      Float    @default(0)
+  igstAmount      Float    @default(0)
+  cessAmount      Float    @default(0)
+  taxableAmount   Float    @default(0)
+  totalAmount     Float    @default(0)
+  // For service items: who performed the service (commission tracking)
+  stylistId       String? // polymorphic — can be salonStylistId, doctorId, technicianId, etc.
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice UniversalInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([invoiceId])
+  @@index([itemType, referenceId])
+}
+
+// ─── Universal Invoice Tax Snapshot (PRD §5.2 — immutable tax rows) ────────
+// One row per tax rate bucket per invoice. Snapshot the name+rate at issue time
+// so historical invoices don't change when master tax rates are edited later
+// (legal GST audit requirement).
+model UniversalInvoiceTax {
+  id              String   @id @default(cuid())
+  tenantId        String
+  invoiceId       String
+  taxName         String // CGST 9%|SGST 9%|IGST 18%|Cess 12%
+  taxRate         Float // % applied
+  taxComponent    String // cgst|sgst|igst|cess
+  hsnOrSac        String? // grouped by HSN for GSTR-1
+  taxableAmount   Float
+  taxAmount       Float
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice UniversalInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([invoiceId])
+  @@index([taxComponent, hsnOrSac])
+}
+
+// ─── Universal Payment Ledger (multi-method + gateway tracking) ────────────
+model UniversalPayment {
+  id              String   @id @default(cuid())
+  tenantId        String
+  invoiceId       String
+  // Reference linkage (optional)
+  appointmentId   String?
+  customerId      String?
+  customerPhone   String?
+  amount          Float
+  method          String // cash|upi|card|wallet|razorpay|cashfree|membership|loyalty|voucher|split
+  // Gateway fields
+  gatewayPaymentId String?
+  gatewayRequestId String?
+  gatewayStatus    String? // created|authorized|captured|failed|refunded
+  referenceNumber String? // UPI ref, card last 4, etc.
+  status          String   @default("captured") // captured|pending|failed|refunded
+  refundedAmount  Float    @default(0)
+  // Metadata
+  cashierId       String?
+  branchId        String?
+  note            String?
+  paymentDate     DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  tenant  Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice UniversalInvoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([invoiceId])
+  @@index([method])
+  @@index([status])
+  @@index([paymentDate])
+}
+
+// A lead captured from a chat conversation or manually added
+model CrmLead {
+  id                   String    @id @default(cuid())
+  tenantId             String
+  chatbotId            String?
+  conversationId       String? // linked conversation that produced this lead
+  name                 String?
+  phone                String?
+  email                String?
+  // Lead qualification fields (real estate specific)
+  budget               String? // e.g. "1-1.5 Cr"
+  preferredLocation    String? // e.g. "Andheri West"
+  propertyType         String? // e.g. "2BHK", "3BHK", "Plot"
+  timeline             String? // e.g. "3 months", "Immediate"
+  bHKPreference        String? // e.g. "2BHK", "3BHK", "4BHK"
+  furnishingPreference String? // "Furnished", "Semi-furnished", "Unfurnished"
+  loanRequired         Boolean   @default(false)
+  notes                String?
+  // Pipeline management
+  status               String    @default("new") // new|contacted|qualified|site-visit|negotiation|closed-won|closed-lost
+  priority             String    @default("medium") // low|medium|high
+  source               String    @default("chat") // chat|whatsapp|website|manual|referral
+  assignedAgent        String?
+  qualificationScore   Int       @default(0) // 0-100, computed from how many fields are filled
+  lastContactedAt      DateTime?
+  convertedAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  tenant           Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversation     Conversation?         @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  propertyInterest CrmPropertyInterest[]
+  siteVisits       CrmSiteVisit[]
+  followUps        CrmFollowUp[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([priority])
+  @@index([phone])
+}
+
+// A property listing managed by the real estate tenant
+model CrmProperty {
+  id              String   @id @default(cuid())
+  tenantId        String
+  title           String // e.g. "2BHK in Lokhandwala"
+  propertyType    String // "1BHK", "2BHK", "3BHK", "4BHK", "Plot", "Villa", "Commercial"
+  configuration   String? // e.g. "2BHK, 2 baths, 1 balcony"
+  location        String // e.g. "Lokhandwala, Andheri West"
+  city            String?
+  area            String? // e.g. "720 sqft"
+  carpetArea      String?
+  floor           String? // e.g. "5th of 12"
+  facing          String? // "East", "West", "North", "South"
+  furnishing      String   @default("semi-furnished") // "furnished", "semi-furnished", "unfurnished"
+  ageOfProperty   String? // "New", "1-3 years", "3-5 years", "5+ years"
+  // Pricing
+  price           Float // in INR
+  pricePerSqft    Float?
+  negotiationRoom String? // "Negotiable", "Fixed"
+  // Features
+  amenities       String? // JSON array: ["Gym", "Garden", "Pool", "Parking"]
+  parkingCount    Int      @default(0)
+  // Status
+  status          String   @default("available") // available|booked|sold
+  reraRegistered  Boolean  @default(false)
+  reraNumber      String?
+  readyToMove     Boolean  @default(true)
+  possessionDate  String?
+  description     String?
+  images          String? // JSON array of URLs
+  // Metadata
+  source          String   @default("manual") // manual|pdf-import|api
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant        Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  leadInterests CrmPropertyInterest[]
+  siteVisits    CrmSiteVisit[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([propertyType])
+  @@index([location])
+}
+
+// Junction: a lead's interest in a specific property
+model CrmPropertyInterest {
+  id            String   @id @default(cuid())
+  leadId        String
+  propertyId    String
+  tenantId      String
+  interestLevel String   @default("medium") // low|medium|high
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  lead     CrmLead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  property CrmProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([propertyId])
+  @@index([tenantId])
+}
+
+// Scheduled site visits
+model CrmSiteVisit {
+  id            String   @id @default(cuid())
+  leadId        String
+  propertyId    String
+  tenantId      String
+  scheduledAt   DateTime
+  duration      Int      @default(60) // minutes
+  status        String   @default("scheduled") // scheduled|completed|cancelled|no-show
+  agentNotes    String?
+  customerNotes String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  lead     CrmLead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  property CrmProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([propertyId])
+  @@index([tenantId])
+  @@index([scheduledAt])
+  @@index([status])
+}
+
+// Follow-up reminders for leads
+model CrmFollowUp {
+  id          String   @id @default(cuid())
+  leadId      String
+  tenantId    String
+  scheduledAt DateTime
+  type        String   @default("call") // call|whatsapp|email|meeting|site-visit
+  note        String?
+  status      String   @default("pending") // pending|done|skipped
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lead   CrmLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([tenantId])
+  @@index([scheduledAt])
+  @@index([status])
+}
+
+// ─── MAG (Memory-Aware GPT) models ───────────────────────────────────────────
+// Enterprise-grade conversation memory system. Every customer's conversations
+// are saved, summarized, and injected into future conversations so the AI
+// picks up from where they left off. Works across ALL business types.
+
+// Per-customer memory: key facts extracted from all their conversations
+model UserMemory {
+  id             String   @id @default(cuid())
+  tenantId       String
+  chatbotId      String?
+  customerHash   String // SHA-256 of phone/session/email
+  factType       String // preference|history|context|requirement|identity|note
+  factKey        String // e.g. "preferred_language", "budget", "allergies"
+  factValue      String // e.g. "Hindi", "1.5 Cr", "no penicillin"
+  confidence     Float    @default(1.0) // 0-1, how confident we are
+  source         String   @default("ai") // ai|manual|system
+  conversationId String? // which conversation produced this
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([tenantId, customerHash, factKey])
+  @@index([tenantId, customerHash])
+  @@index([chatbotId])
+  @@index([factType])
+}
+
+// Summaries of completed/long conversations (compact context for future chats)
+model ConversationSummary {
+  id             String   @id @default(cuid())
+  tenantId       String
+  conversationId String   @unique
+  chatbotId      String
+  customerHash   String
+  summary        String // 1-3 sentence summary of what was discussed
+  keyTopics      String // JSON array: ["pricing", "2BHK", "loan"]
+  customerIntent String? // "browsing", "serious_buyer", "support", "complaint"
+  outcome        String? // "answered", "escalated", "booked_visit", "no_resolution"
+  actionItems    String? // JSON array of follow-up actions
+  sentimentScore Float? // -1 to 1
+  messageCount   Int // how many messages were summarized
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([customerHash])
+  @@index([chatbotId])
+}
+
+// ─── Restaurant module (Rahul persona) ──────────────────────────────────────
+model RestMenuItem {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  category    String   @default("Main Course") // Starters|Main Course|Breads|Desserts|Beverages
+  description String?
+  price       Float
+  isVeg       Boolean  @default(true)
+  isJain      Boolean  @default(false) // Jain dietary restriction
+  isVegan     Boolean  @default(false)
+  isSpicy     Boolean  @default(false)
+  isAvailable Boolean  @default(true)
+  isSpecial   Boolean  @default(false) // today's special
+  allergens   String? // JSON array: ["nuts", "dairy"]
+  prepTime    Int      @default(15) // minutes
+  imageId     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([category])
+  @@index([isAvailable])
+  @@index([isSpecial])
+}
+
+model RestReservation {
+  id             String   @id @default(cuid())
+  tenantId       String
+  customerName   String
+  customerPhone  String
+  partySize      Int
+  tableNumber    String?
+  scheduledAt    DateTime
+  duration       Int      @default(90) // minutes
+  status         String   @default("confirmed") // confirmed|seated|completed|cancelled|no-show
+  notes          String? // special requests (birthday, anniversary, high chair)
+  source         String   @default("ai") // ai|phone|walk-in|website
+  conversationId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([scheduledAt])
+  @@index([status])
+  @@index([customerPhone])
+}
+
+model RestDailySpecial {
+  id            String   @id @default(cuid())
+  tenantId      String
+  menuItemId    String?
+  specialName   String
+  description   String?
+  price         Float
+  availableDate DateTime @default(now())
+  isLunch       Boolean  @default(false)
+  isDinner      Boolean  @default(true)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([availableDate])
+  @@index([isActive])
+}
+
+// ─── Medical Store module (Priya persona) ────────────────────────────────────
+model MedDrug {
+  id                   String    @id @default(cuid())
+  tenantId             String
+  name                 String // brand name
+  genericName          String? // generic/salt name
+  manufacturer         String?
+  category             String    @default("General") // Pain Relief|Antibiotics|Vitamins|Cold&Cough|Cardiac|Diabetes|Digestive|Dermatology
+  form                 String    @default("tablet") // tablet|capsule|syrup|injection|cream|drops|powder
+  strength             String? // "500mg", "650mg", "100ml"
+  packSize             String? // "10 tablets", "1 bottle"
+  price                Float
+  stockQuantity        Int       @default(0)
+  reorderLevel         Int       @default(10)
+  schedule             String    @default("OTC") // OTC|H|H1|X (drug regulatory schedule)
+  requiresPrescription Boolean   @default(false)
+  isAvailable          Boolean   @default(true)
+  expiryDate           DateTime?
+  batchNumber          String?
+  storageCondition     String? // "Room temp", "Refrigerate 2-8°C", "Protect from light"
+  sideEffects          String? // JSON array
+  contraindications    String? // JSON array
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([category])
+  @@index([name])
+  @@index([schedule])
+  @@index([isAvailable])
+}
+
+model MedPrescription {
+  id              String    @id @default(cuid())
+  tenantId        String
+  patientName     String
+  patientPhone    String
+  patientAge      Int?
+  patientGender   String? // male|female|other
+  doctorName      String?
+  doctorRegNumber String? // medical registration number
+  diagnosis       String?
+  medications     String // JSON: [{drugId, drugName, dosage, duration, instructions}]
+  scheduleDrugs   String? // JSON: list of Schedule H/H1/X drugs (require verification)
+  imageId         String? // prescription image (if uploaded)
+  status          String    @default("pending") // pending|verified|dispensed|rejected
+  verifiedBy      String?
+  verifiedAt      DateTime?
+  notes           String?
+  conversationId  String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([patientPhone])
+  @@index([status])
+}
+
+model MedRefill {
+  id             String   @id @default(cuid())
+  tenantId       String
+  patientName    String
+  patientPhone   String
+  drugName       String
+  dosage         String? // "1-0-1" (morning-afternoon-evening)
+  refillDate     DateTime
+  status         String   @default("pending") // pending|sent|completed|cancelled
+  reminderType   String   @default("whatsapp") // whatsapp|sms|call
+  notes          String?
+  prescriptionId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([patientPhone])
+  @@index([refillDate])
+  @@index([status])
+}
+
+// ─── Electronics module ──────────────────────────────────────────────────────
+model ElecProduct {
+  id             String   @id @default(cuid())
+  tenantId       String
+  name           String
+  brand          String
+  model          String?
+  category       String   @default("General") // Mobile|Laptop|TV|Appliance|Audio|Camera|Gaming|Accessories
+  description    String?
+  price          Float
+  costPrice      Float?
+  stockQuantity  Int      @default(0)
+  reorderLevel   Int      @default(5)
+  isAvailable    Boolean  @default(true)
+  warrantyMonths Int      @default(12) // standard warranty period
+  specs          String? // JSON: {screen, ram, storage, processor, ...}
+  imageId        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sales  ElecSale[]
+
+  @@index([tenantId])
+  @@index([category])
+  @@index([brand])
+  @@index([isAvailable])
+}
+
+model ElecSale {
+  id                String   @id @default(cuid())
+  tenantId          String
+  productId         String
+  productName       String
+  customerName      String
+  customerPhone     String
+  customerEmail     String?
+  invoiceNumber     String
+  salePrice         Float
+  saleDate          DateTime @default(now())
+  warrantyStartDate DateTime @default(now())
+  warrantyEndDate   DateTime
+  serialNumber      String?
+  status            String   @default("sold") // sold|returned|exchanged
+  notes             String?
+  conversationId    String?
+  createdAt         DateTime @default(now())
+
+  tenant          Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product         ElecProduct          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  serviceRequests ElecServiceRequest[]
+
+  @@index([tenantId])
+  @@index([customerPhone])
+  @@index([invoiceNumber])
+  @@index([warrantyEndDate])
+}
+
+model ElecServiceRequest {
+  id               String    @id @default(cuid())
+  tenantId         String
+  saleId           String? // linked sale (if product purchased from us)
+  customerName     String
+  customerPhone    String
+  productBrand     String
+  productModel     String
+  serialNumber     String?
+  issueDescription String
+  serviceType      String    @default("repair") // repair|installation|warranty_claim| AMC_service|general
+  status           String    @default("pending") // pending|diagnosed|in_progress|completed|rejected|escalated
+  priority         String    @default("normal") // low|normal|high|urgent
+  assignedTech     String?
+  estimatedCost    Float?
+  actualCost       Float?
+  warrantyClaim    Boolean   @default(false)
+  scheduledDate    DateTime?
+  completedDate    DateTime?
+  notes            String?
+  conversationId   String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tenant Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sale   ElecSale? @relation(fields: [saleId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([customerPhone])
+  @@index([status])
+  @@index([priority])
+}
+
+// ─── Travel Agency module ────────────────────────────────────────────────────
+model TravelCustomer {
+  id             String    @id @default(cuid())
+  tenantId       String
+  name           String
+  phone          String
+  email          String?
+  address        String?
+  passportNumber String?
+  passportExpiry DateTime?
+  dietaryPrefs   String? // JSON: ["vegetarian", "no seafood"]
+  specialNeeds   String? // wheelchair, infant, etc.
+  notes          String?
+  totalBookings  Int       @default(0)
+  lifetimeValue  Float     @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bookings TravelBooking[]
+
+  @@index([tenantId])
+  @@index([phone])
+}
+
+model TravelItinerary {
+  id             String    @id @default(cuid())
+  tenantId       String
+  title          String // "Goa 3N/4D Package"
+  destination    String // "Goa"
+  duration       String // "3N/4D"
+  description    String?
+  inclusions     String? // JSON: ["Hotels", "Breakfast", "Sightseeing", "Transfers"]
+  exclusions     String? // JSON: ["Airfare", "Lunch", "Personal expenses"]
+  pricePerPerson Float
+  priceChild     Float?
+  startDate      DateTime?
+  endDate        DateTime?
+  status         String    @default("active") // active|sold-out|expired|draft
+  maxGroupSize   Int?
+  imageUrl       String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bookings TravelBooking[]
+
+  @@index([tenantId])
+  @@index([destination])
+  @@index([status])
+}
+
+model TravelBooking {
+  id             String    @id @default(cuid())
+  tenantId       String
+  customerId     String?
+  itineraryId    String?
+  customerName   String
+  customerPhone  String
+  customerEmail  String?
+  packageName    String
+  destination    String
+  travelDate     DateTime
+  returnDate     DateTime?
+  numAdults      Int       @default(1)
+  numChildren    Int       @default(0)
+  totalAmount    Float
+  paidAmount     Float     @default(0)
+  status         String    @default("pending") // pending|confirmed|in-progress|completed|cancelled
+  paymentStatus  String    @default("pending") // pending|partial|paid|refunded
+  bookingRef     String // unique reference number
+  notes          String?
+  conversationId String?
+  documents      String? // JSON: ["passport", "visa", "tickets"]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer  TravelCustomer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  itinerary TravelItinerary? @relation(fields: [itineraryId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([customerPhone])
+  @@index([status])
+  @@index([travelDate])
+}
+
+// ─── Auto Service Centre module ──────────────────────────────────────────────
+model AutoVehicle {
+  id             String    @id @default(cuid())
+  tenantId       String
+  regNumber      String // "MH12 AB 1234"
+  make           String // "Maruti Suzuki"
+  model          String // "Swift"
+  variant        String? // "VXi"
+  year           Int?
+  fuelType       String    @default("petrol") // petrol|diesel|cng|electric
+  transmission   String? // manual|automatic
+  ownerName      String
+  ownerPhone     String
+  ownerEmail     String?
+  odometer       Int       @default(0)
+  nextServiceDue DateTime?
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  jobCards       AutoJobCard[]
+  serviceHistory AutoServiceRecord[]
+
+  @@index([tenantId])
+  @@index([regNumber])
+  @@index([ownerPhone])
+}
+
+model AutoJobCard {
+  id                String    @id @default(cuid())
+  tenantId          String
+  vehicleId         String
+  jobCardNumber     String // unique reference
+  serviceType       String    @default("periodic") // periodic|repair|accident|warranty|custom
+  complaints        String // customer complaints (JSON array)
+  diagnosis         String? // mechanic findings
+  workDone          String? // JSON: [{description, laborCost, partsCost}]
+  partsUsed         String? // JSON: [{partName, qty, unitPrice, total}]
+  laborCharge       Float     @default(0)
+  partsTotal        Float     @default(0)
+  totalAmount       Float     @default(0)
+  status            String    @default("pending") // pending|diagnosed|in-progress|completed|delivered
+  priority          String    @default("normal") // low|normal|high|urgent
+  assignedTech      String?
+  estimatedDelivery DateTime?
+  completedAt       DateTime?
+  notes             String?
+  conversationId    String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  tenant  Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  vehicle AutoVehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([vehicleId])
+  @@index([status])
+  @@index([jobCardNumber])
+}
+
+model AutoServiceRecord {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  vehicleId           String
+  jobCardId           String?
+  serviceDate         DateTime
+  odometer            Int
+  serviceType         String
+  workSummary         String
+  totalCost           Float
+  nextServiceDue      DateTime?
+  nextServiceOdometer Int?
+  createdAt           DateTime  @default(now())
+
+  tenant  Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  vehicle AutoVehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([vehicleId])
+}
+
+// ─── Salon / Beauty Parlor module ────────────────────────────────────────────
+model SalonService {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String // "Haircut & Style", "Facial Gold"
+  category    String   @default("Hair") // Hair|Skin|Nails|Spa|Bridal|Makeup|Beard|Body|Kids
+  subCategory String? // Haircut|Color|Treatment|Blowdry etc.
+  description String?
+  duration    Int // minutes
+  bufferMinutes Int    @default(10) // cleanup/break after service
+  // Gender-specific pricing (PRD §7.1)
+  priceFemale Float?
+  priceMale   Float?
+  priceKids   Float?
+  price       Float // fallback / default price
+  isAvailable Boolean  @default(true)
+  forGender   String   @default("all") // male|female|all|kids
+  // GST + compliance (PRD §5.2)
+  gstRate     Float    @default(18) // % — 18% default for beauty services
+  sacCode     String   @default("9972") // Beauty treatment services
+  // Inventory link: a service may consume multiple products
+  consumesProductId String?
+  consumesQuantity  Float   @default(0)
+  // Patch-test / consultation form for chemical services (PRD §6.4, §7.1)
+  requiresPatchTest Boolean @default(false)
+  // Deposit requirement (PRD §3.2.3, §7.1)
+  depositRequired Boolean @default(false)
+  depositAmount   Float    @default(0)
+  depositType     String   @default("fixed") // fixed|percentage
+  allowOnlineBooking Boolean @default(true)
+  // Upsell flags
+  isPackage Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments SalonAppointment[]
+  appointmentServices SalonAppointmentService[]
+  packageItems SalonPackageItem[]
+  serviceConsumesProducts SalonServiceProduct[]
+
+  @@index([tenantId])
+  @@index([category])
+  @@index([isAvailable])
+}
+
+// ─── Salon: service ↔ product consumption mapping (PRD §8.2) ────────────────
+// Many-to-many: one service may consume many products in fixed quantities.
+// e.g. "Global Hair Colour" consumes Wella Tube × 60ml + Developer × 60ml + Conditioner × 10ml
+model SalonServiceProduct {
+  id          String   @id @default(cuid())
+  tenantId    String
+  serviceId   String
+  productId   String
+  quantityPer Float   @default(1)
+  unit        String  @default("ml")
+  createdAt   DateTime @default(now())
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  service SalonService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  product SalonProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, productId])
+  @@index([serviceId])
+  @@index([productId])
+}
+
+model SalonStylist {
+  id           String   @id @default(cuid())
+  tenantId     String
+  name         String
+  phone        String?
+  specialties  String? // JSON: ["Haircut", "Coloring", "Facial"]
+  rating       Float    @default(5.0)
+  isActive     Boolean  @default(true)
+  workingDays  String? // JSON: ["Mon","Tue","Wed"] — quick config
+  workingHours String? // "09:00-18:00" — quick config
+  // Calendar UI: each stylist gets a unique color column
+  color        String   @default("#7c3aed")
+  // JSON: [{startDate, endDate, reason}] — leave/holiday tracking
+  leavesJson   String?
+  // ─── Staff / payroll fields (PRD §9.1) ────────────────────────────────
+  role         String   @default("stylist") // owner|manager|senior_stylist|junior_stylist|trainee|receptionist|helper
+  specialisations String? // JSON: ["Hair","Color","Bridal"] — what they're qualified for
+  experienceYears Float @default(0)
+  bio          String?
+  profilePhoto String?
+  employmentType String @default("full_time") // full_time|part_time|freelance|commission_only
+  paymentModel String   @default("salary_plus_commission") // fixed_salary|salary_plus_commission|commission_only|revenue_share|tiered
+  baseSalary   Float    @default(0) // monthly fixed component
+  commissionRate Float  @default(15) // % of service revenue
+  commissionOnRetail Float @default(0) // % commission on retail product sales
+  branchId     String?
+  shiftStart   String?  // "09:00"
+  shiftEnd     String?  // "19:00"
+  maxDailyBookings Int  @default(20)
+  leavesRemaining Float @default(12) // annual leave balance
+  bankAccount  String?
+  pfUan        String?
+  esicNumber   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments SalonAppointment[]
+  workSchedules SalonWorkSchedule[]
+  blockedSlots SalonBlockedSlot[]
+  attendance   SalonAttendance[]
+  leaves       SalonLeave[]
+  commissionLogs SalonCommissionLog[]
+
+  @@index([tenantId])
+  @@index([isActive])
+  @@index([role])
+}
+
+model SalonAppointment {
+  id             String   @id @default(cuid())
+  tenantId       String
+  customerId     String? // FK to SalonCustomer (nullable for walk-ins)
+  customerName   String
+  customerPhone  String
+  customerEmail  String?
+  serviceId      String // primary service (kept for backwards compat)
+  stylistId      String?
+  scheduledAt    DateTime
+  duration       Int // minutes — total duration (sum if multi-service)
+  endsAt         DateTime? // derived: scheduledAt + duration + buffer
+  // PRD §4.2: full status enum
+  status         String   @default("pending_payment") // pending_payment|booked|confirmed|checked_in|in_service|completed|cancelled|no_show
+  price          Float
+  // PRD §4.2 deposit tracking (deposit_amount, deposit_paid)
+  depositAmount  Float    @default(0)
+  depositPaid    Boolean  @default(false)
+  depositPaymentId String? // FK to SalonPayment
+  finalAmount    Float    @default(0) // actual amount at checkout (after discounts/adjustments)
+  notes          String?
+  internalNotes  String? // owner/front-desk notes not visible to client
+  source         String   @default("ai") // ai_whatsapp|ai_instagram|ai_website|phone|walk_in|front_desk|website_widget
+  channel        String   @default("whatsapp") // whatsapp|instagram|website|walk_in|phone|front_desk
+  conversationId String?
+  // Override flag for explicit double-bookings (owner override)
+  allowConflict  Boolean  @default(false)
+  // Soft-lock (PRD §3.1 CRITICAL) — when AI is offering this slot in conversation
+  softLockUntil  DateTime? // if set + in future, slot is held for this appointment
+  softLockedBy   String? // conversationId or "ai-session-xxx"
+  // Human-readable identifier for customer-facing comms
+  identifier     String? // APT-YYYY-NNNN
+  // Lifecycle timestamps
+  confirmedAt    DateTime?
+  checkedInAt    DateTime?
+  inServiceAt    DateTime?
+  completedAt    DateTime?
+  cancelledAt    DateTime?
+  cancelledReason String?
+  noShowAt       DateTime?
+  // Reminder tracking (PRD §4.2)
+  reminder1Sent  Boolean  @default(false) // 24h reminder
+  reminder2Sent  Boolean  @default(false) // 2h reminder
+  feedbackRequested Boolean @default(false)
+  feedbackRating Int?
+  feedbackText   String?
+  // Payment status (orthogonal to appointment status)
+  paymentStatus  String   @default("pending") // pending|paid|partial|free
+  paymentMode    String? // cash|upi|card|wallet|razorpay|cashfree|split
+  paidAmount     Float    @default(0)
+  // Consultation form for chemical services (PRD §6.4)
+  consultationFormId String?
+  consultationFormSubmittedAt DateTime?
+  // Visit record linkage (PRD §6.2)
+  visitRecordId  String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant       Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  service      SalonService             @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  stylist      SalonStylist?           @relation(fields: [stylistId], references: [id], onDelete: SetNull)
+  customer     SalonCustomer?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  appointmentServices SalonAppointmentService[]
+  notes_log    SalonAppointmentNote[]
+  invoices     SalonInvoice[]          @relation("SalonInvoiceAppointment")
+
+  @@index([tenantId])
+  @@index([customerPhone])
+  @@index([scheduledAt])
+  @@index([status])
+  @@index([identifier])
+  @@index([customerId])
+  @@index([softLockUntil])
+  @@index([channel])
+}
+
+// ─── Salon: multi-service per appointment (open-salon style) ────────────────
+model SalonAppointmentService {
+  id            String   @id @default(cuid())
+  tenantId      String
+  appointmentId String
+  serviceId     String
+  stylistId     String? // can be a different stylist per service
+  duration      Int // minutes (denormalized from service at booking time)
+  price         Float // denormalized
+  sequence      Int    @default(0) // order of service in the appointment
+  createdAt     DateTime @default(now())
+
+  appointment SalonAppointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service     SalonService    @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+  @@index([serviceId])
+}
+
+// ─── Salon: appointment notes log (open-salon style) ────────────────────────
+model SalonAppointmentNote {
+  id            String   @id @default(cuid())
+  appointmentId String
+  body          String
+  authorId      String? // userId who wrote the note
+  createdAt     DateTime @default(now())
+
+  appointment SalonAppointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+}
+
+// ─── Salon: customer database (pronto-style CRM) ────────────────────────────
+model SalonCustomer {
+  id              String   @id @default(cuid())
+  tenantId        String
+  phone           String // primary key per tenant
+  name            String?
+  email           String?
+  birthday        DateTime? // for birthday campaigns (day+month mandatory, year optional)
+  anniversaryDate DateTime? // for anniversary campaign triggers
+  gender          String? // male|female|other
+  profilePhoto    String?
+  // PRD §6.1: hair/skin/allergy/colour fields (critical for stylists)
+  hairType        String? // straight|wavy|curly|coily
+  hairCondition   String? // normal|dry|oily|damaged|colour_treated
+  skinType        String? // normal|dry|oily|combination|sensitive
+  allergies       String? // free-text: "Ammonia allergy — no permanent colour"
+  colourFormula   String? // last colour formula used (critical for colour clients)
+  scalpCondition  String?
+  // Channel + referral
+  firstChannel    String? // whatsapp|instagram|website|walk_in
+  referralSource  String? // instagram|friend|google|walk_by
+  tags            String? // JSON: ["vip", "bridal", "lapsed", "no_show_risk"]
+  notes           String?
+  // Calculated fields (PRD §6.1)
+  lastVisitAt     DateTime?
+  nextAppointmentAt DateTime?
+  totalVisits     Int      @default(0)
+  lifetimeValue   Float    @default(0)
+  averageTicket   Float    @default(0)
+  daysSinceLastVisit Int   @default(0) // computed at write time for campaign triggers
+  // Membership + loyalty
+  membershipId    String? // active membership FK
+  loyaltyPoints   Int     @default(0)
+  lifetimePointsEarned Int @default(0)
+  lifetimePointsRedeemed Int @default(0)
+  // For re-activation tracking (Tangible-style)
+  preferredStylistId String?
+  // DPDP consent
+  whatsappOptedIn Boolean @default(true)
+  whatsappOptedInAt DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant       Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointments SalonAppointment[]
+  memberships  SalonMembership[]
+  loyaltyLogs  SalonLoyaltyLog[]
+  consultationForms SalonConsultationForm[]
+  feedback     SalonFeedback[]
+
+  @@unique([tenantId, phone])
+  @@index([tenantId])
+  @@index([birthday])
+  @@index([lastVisitAt])
+  @@index([membershipId])
+}
+
+// ─── Salon: product inventory + low-stock alerts (pronto-style) ─────────────
+model SalonProduct {
+  id                String   @id @default(cuid())
+  tenantId          String
+  name              String
+  brand             String?
+  category          String? // Hair Color|Shampoo|Conditioner|Styling|Skin Care|Tools
+  // PRD §8.1: professional vs retail split (auto-deduct on service complete vs POS deduction)
+  inventoryType     String   @default("retail") // professional|retail
+  sku               String?
+  barcode           String?
+  unit              String   @default("pcs") // pcs|ml|gm|tube
+  quantity          Float    @default(0)
+  lowStockThreshold Float    @default(5)
+  costPrice         Float?
+  sellPrice         Float?
+  mrp               Float? // Maximum Retail Price compliance (PRD §8.3)
+  reorderQty        Float    @default(10)
+  supplier          String?
+  // PRD §8 GST + compliance
+  hsnCode           String? // HSN code for GST
+  gstRate           Float    @default(18) // % GST
+  // PRD §8.2: expiry tracking + batch
+  expiryDate        DateTime?
+  batchNumber       String?
+  // PRD §8.3: slow-moving inventory alert
+  lastSoldAt        DateTime?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stockMovements SalonStockMovement[]
+  serviceProducts SalonServiceProduct[]
+
+  @@index([tenantId])
+  @@index([sku])
+  @@index([barcode])
+  @@index([category])
+  @@index([inventoryType])
+  @@index([expiryDate])
+}
+
+// ─── Salon: stock movement ledger (audit + auto low-stock trigger) ──────────
+model SalonStockMovement {
+  id          String   @id @default(cuid())
+  tenantId    String
+  productId   String
+  type        String // in|out|adjustment|wastage|service_deduct|pos_sale
+  quantity    Float // positive for in, negative for out, signed for adjustment
+  note        String?
+  createdBy   String?
+  // PRD §8.2: reference linkage for audit trail
+  referenceType String? // appointment|purchase|adjustment|pos_sale|wastage
+  referenceId   String?
+  createdAt   DateTime @default(now())
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product SalonProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([tenantId])
+  @@index([type])
+  @@index([createdAt])
+  @@index([referenceType, referenceId])
+}
+
+// ─── Salon: blocked time slots (open-salon style) ───────────────────────────
+model SalonBlockedSlot {
+  id          String   @id @default(cuid())
+  tenantId    String
+  stylistId   String? // null = salon-wide block (e.g. holiday)
+  startAt     DateTime
+  endAt       DateTime
+  reason      String? // "Lunch", "Holiday", "Training", "Maintenance"
+  isRecurring Boolean  @default(false) // weekly recurring
+  recurrencePattern String? // JSON: {daysOfWeek: [1,3,5], startTime: "13:00", endTime: "14:00"}
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stylist SalonStylist? @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([stylistId])
+  @@index([startAt])
+}
+
+// ─── Salon: per-stylist weekly work schedule (Tangible-style) ───────────────
+// Granular per-day schedule: e.g. Mon 09:00-18:00, Tue 09:00-18:00, Wed day-off
+model SalonWorkSchedule {
+  id            String   @id @default(cuid())
+  tenantId      String
+  stylistId     String
+  dayOfWeek     Int // 0=Sun, 1=Mon, ..., 6=Sat
+  startTime     String // "09:00"
+  endTime       String // "18:00"
+  isDayOff      Boolean  @default(false)
+  // Per-day break (lunch)
+  breakStart    String? // "13:00"
+  breakEnd      String? // "14:00"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stylist SalonStylist  @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+
+  @@unique([stylistId, dayOfWeek])
+  @@index([tenantId])
+  @@index([stylistId])
+}
+
+// ─── Salon: notification log (dedup gate for cron + audit) ──────────────────
+// Prevents re-sending the same WhatsApp/Telegram notification to the same ref
+// (e.g. appointment reminder fires only once per appointment, even if cron runs
+// every 15 min).
+model SalonNotificationLog {
+  id          String   @id @default(cuid())
+  tenantId    String
+  refId       String // appointmentId | customerId | productId
+  type        String // confirm|reminder_1_24h|reminder_2_2h|thankyou|reactivation_30|reactivation_60|reactivation_90|birthday|anniversary|low_stock|owner_new_booking|owner_cancel|membership_expiry|review_request|winback|seasonal|slow_day|post_no_show|rebooking_nudge|membership_renewal|low_loyalty
+  channel     String // whatsapp|telegram|email|dashboard
+  status      String   @default("sent") // sent|failed
+  message     String?
+  sentAt      DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([refId, type, channel])
+  @@index([tenantId])
+  @@index([type])
+  @@index([sentAt])
+}
+
+// ─── Salon: Slot soft-lock (PRD §3.1 CRITICAL — 5-min hold during AI conversation)
+model SalonSlotHold {
+  id           String   @id @default(cuid())
+  tenantId     String
+  stylistId    String
+  startAt      DateTime
+  endAt        DateTime
+  durationMin  Int
+  heldBy       String // conversationId or sessionId
+  holdUntil    DateTime // 5 min from creation; if expires, hold is released
+  converted    Boolean  @default(false) // true once an appointment is created from this hold
+  createdAt    DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, holdUntil])
+  @@index([stylistId, startAt])
+  @@index([heldBy])
+}
+
+// ─── Salon: Membership plans (PRD §10.1 — 5 plan types) ─────────────────────
+model SalonMembershipPlan {
+  id            String   @id @default(cuid())
+  tenantId      String
+  name          String // "Gold Hair Plan", "VIP All-Access"
+  description   String?
+  planType      String   @default("service_membership") // service_membership|prepaid_credits|discount_membership|annual_package|couple_family
+  price         Float
+  validityDays  Int      @default(30)
+  // What's included
+  servicesIncludedJson String? // JSON: [{serviceId, count}]
+  creditsIncluded Int    @default(0)
+  discountPct    Float    @default(0) // % off all services
+  retailDiscountPct Float @default(0)
+  // Auto-renewal
+  autoRenewEnabled Boolean @default(false)
+  // Rules
+  allowFreeze   Boolean  @default(true)
+  allowTransfer Boolean  @default(false)
+  maxFreezeDays Int      @default(30)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  memberships SalonMembership[]
+
+  @@index([tenantId])
+  @@index([planType])
+  @@index([isActive])
+}
+
+// ─── Salon: Active memberships per customer (PRD §10.2) ─────────────────────
+model SalonMembership {
+  id              String   @id @default(cuid())
+  tenantId        String
+  customerId      String
+  planId          String
+  startDate       DateTime
+  expiryDate      DateTime
+  status          String   @default("active") // active|expired|frozen|cancelled|transferred
+  paidAmount      Float
+  autoRenew       Boolean  @default(false)
+  // For prepaid credits type
+  creditsRemaining Int     @default(0)
+  // For service-included type
+  servicesRemainingJson String? // JSON: {serviceId: count}
+  // Freeze tracking
+  frozenAt        DateTime?
+  frozenUntil     DateTime?
+  // Razorpay subscription id (for auto-renewal)
+  razorpaySubscriptionId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant  Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer SalonCustomer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  plan    SalonMembershipPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([status])
+  @@index([expiryDate])
+}
+
+// ─── Salon: Loyalty points ledger (PRD §10.3) ────────────────────────────────
+model SalonLoyaltyLog {
+  id              String   @id @default(cuid())
+  tenantId        String
+  customerId      String
+  type            String // earn|redeem|expire|bonus|adjust
+  points          Int // positive for earn/bonus, negative for redeem/expire
+  balanceAfter    Int
+  referenceType   String? // appointment|invoice|campaign|manual|birthday_bonus|referral_bonus
+  referenceId     String?
+  note            String?
+  createdAt       DateTime @default(now())
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer SalonCustomer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// ─── Salon: Gift vouchers (PRD §10.4) ────────────────────────────────────────
+model SalonGiftVoucher {
+  id                String   @id @default(cuid())
+  tenantId          String
+  code              String   @unique // VOUCHER-XXXXXX
+  amount            Float // original face value
+  balanceRemaining  Float
+  validUntil        DateTime
+  status            String   @default("active") // active|redeemed|expired|cancelled
+  purchasedBy       String? // customerId of buyer
+  recipientName     String?
+  recipientPhone    String?
+  recipientEmail    String?
+  paymentId         String?
+  redeemedAt        DateTime?
+  redeemedInvoiceId String?
+  createdAt         DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([validUntil])
+}
+
+// ─── Salon: POS Invoices (PRD §5.2 — GST-compliant billing) ──────────────────
+model SalonInvoice {
+  id              String   @id @default(cuid())
+  tenantId        String
+  invoiceNumber   String   @unique // SALON/2025-26/0001
+  appointmentId   String? // nullable for walk-in POS-only sales
+  customerId      String?
+  customerName    String
+  customerPhone   String?
+  customerGstin   String? // B2B invoices
+  // Line items (JSON for flexibility)
+  itemsJson       String // [{type:"service"|"product", id, name, qty, unitPrice, discount, gstRate, gstAmount, amount, stylistId?}]
+  // Subtotals
+  subtotalServices Float  @default(0)
+  subtotalProducts Float  @default(0)
+  subtotalDiscount Float  @default(0)
+  totalTaxable    Float  @default(0)
+  cgstAmount      Float  @default(0)
+  sgstAmount      Float  @default(0)
+  igstAmount      Float  @default(0)
+  grandTotal      Float  @default(0)
+  // Deposit deduction
+  depositAdjusted Float  @default(0)
+  balanceDue      Float  @default(0)
+  // Payment
+  paymentStatus   String   @default("unpaid") // unpaid|partial|paid
+  paymentMethod   String? // cash|upi|card|wallet|razorpay|cashfree|split|membership|loyalty|voucher
+  splitPaymentsJson String? // JSON: [{method, amount}]
+  paidAmount      Float    @default(0)
+  // Loyalty earned this visit
+  loyaltyEarned   Int      @default(0)
+  // PDF
+  pdfUrl          String?
+  // Metadata
+  cashierId       String? // userId
+  branchId        String?
+  invoiceDate     DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  appointment SalonAppointment? @relation("SalonInvoiceAppointment", fields: [appointmentId], references: [id], onDelete: SetNull)
+  items       SalonInvoiceItem[]
+
+  @@index([tenantId])
+  @@index([invoiceNumber])
+  @@index([customerId])
+  @@index([invoiceDate])
+}
+
+// ─── Salon: Invoice line items (normalized for queries) ─────────────────────
+model SalonInvoiceItem {
+  id              String   @id @default(cuid())
+  tenantId        String
+  invoiceId       String
+  itemType        String // service|product|package
+  referenceId     String? // serviceId | productId | packageId (polymorphic — no FK)
+  name            String
+  quantity        Float    @default(1)
+  unitPrice       Float
+  discountPct     Float    @default(0)
+  discountAmount  Float    @default(0)
+  gstRate         Float    @default(18)
+  gstAmount       Float    @default(0)
+  taxableAmount   Float    @default(0)
+  totalAmount     Float    @default(0)
+  stylistId       String? // for service items
+  hsnOrSac        String?
+  createdAt       DateTime @default(now())
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice SalonInvoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([invoiceId])
+  @@index([itemType, referenceId])
+}
+
+// ─── Salon: Payments ledger (PRD §5.3 — supports all payment methods) ───────
+model SalonPayment {
+  id              String   @id @default(cuid())
+  tenantId        String
+  invoiceId       String?
+  appointmentId   String?
+  customerId      String?
+  customerPhone   String?
+  amount          Float
+  method          String // cash|upi|card|wallet|razorpay|cashfree|membership|loyalty|voucher|split
+  // Razorpay/Cashfree gateway fields
+  gatewayPaymentId String?
+  gatewayRequestId String?
+  gatewayStatus    String? // created|authorized|captured|failed|refunded
+  // Reference number for offline methods
+  referenceNumber String? // UPI ref, card last 4, etc.
+  status          String   @default("captured") // captured|pending|failed|refunded
+  refundedAmount  Float    @default(0)
+  // Metadata
+  cashierId       String?
+  branchId        String?
+  note            String?
+  paymentDate     DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([invoiceId])
+  @@index([appointmentId])
+  @@index([customerId])
+  @@index([method])
+  @@index([status])
+  @@index([paymentDate])
+}
+
+// ─── Salon: Staff attendance (PRD §9.2) ──────────────────────────────────────
+model SalonAttendance {
+  id              String   @id @default(cuid())
+  tenantId        String
+  stylistId       String
+  date            DateTime // the working date
+  checkIn         DateTime?
+  checkOut        DateTime?
+  status          String   @default("present") // present|absent|late|half_day|leave|holiday
+  lateMinutes     Int      @default(0)
+  overtimeMinutes Int      @default(0)
+  breakMinutes    Int      @default(0)
+  // GPS / selfie verification
+  checkInLat      Float?
+  checkInLng      Float?
+  checkInSelfieUrl String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stylist  SalonStylist  @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+
+  @@unique([stylistId, date])
+  @@index([tenantId])
+  @@index([date])
+  @@index([status])
+}
+
+// ─── Salon: Leave management (PRD §9.2) ──────────────────────────────────────
+model SalonLeave {
+  id              String   @id @default(cuid())
+  tenantId        String
+  stylistId       String
+  fromDate        DateTime
+  toDate          DateTime
+  leaveType       String   @default("casual") // casual|sick|earned|unpaid|maternity
+  reason          String?
+  status          String   @default("pending") // pending|approved|rejected|cancelled
+  approvedBy      String?
+  approvedAt      DateTime?
+  createdAt       DateTime @default(now())
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stylist  SalonStylist  @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([stylistId])
+  @@index([status])
+  @@index([fromDate])
+}
+
+// ─── Salon: Commission logs (PRD §9.3 — transparent commission tracking) ─────
+model SalonCommissionLog {
+  id              String   @id @default(cuid())
+  tenantId        String
+  stylistId       String
+  appointmentId   String?
+  invoiceId       String?
+  // Source of commission
+  source          String   @default("service") // service|retail
+  sourceAmount    Float // revenue from which commission is calculated
+  commissionRate  Float // % applied
+  commissionAmount Float // final commission earned
+  month           String // YYYY-MM for payroll grouping
+  createdAt       DateTime @default(now())
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stylist  SalonStylist  @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([stylistId])
+  @@index([month])
+  @@index([appointmentId])
+}
+
+// ─── Salon: Waitlist (PRD §4.4 — auto-fill on cancellation) ──────────────────
+model SalonWaitlist {
+  id              String   @id @default(cuid())
+  tenantId        String
+  customerId      String?
+  customerName    String
+  customerPhone   String
+  serviceId       String
+  stylistId       String? // null = any stylist
+  preferredDate   DateTime
+  preferredTimeWindow String? // "morning"|"afternoon"|"evening"
+  // Auto-fill on slot opening
+  notifiedAt      DateTime?
+  notifiedSlotStart DateTime?
+  notifiedSlotEnd   DateTime?
+  confirmedAt     DateTime?
+  status          String   @default("waiting") // waiting|notified|confirmed|expired|cancelled
+  createdAt       DateTime @default(now())
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([preferredDate])
+  @@index([serviceId])
+}
+
+// ─── Salon: Walk-in queue / token system (PRD §4.3) ─────────────────────────
+model SalonWalkInToken {
+  id              String   @id @default(cuid())
+  tenantId        String
+  tokenNumber     Int // sequential per day per salon
+  customerName    String
+  customerPhone   String?
+  serviceId       String?
+  stylistId       String?
+  // Queue state
+  status          String   @default("waiting") // waiting|in_service|completed|left
+  joinedAt        DateTime @default(now())
+  servedAt        DateTime?
+  completedAt     DateTime?
+  estimatedWaitMin Int? // computed when token issued
+  notifiedAt      DateTime? // WhatsApp notification when their turn approaches
+  notes           String?
+  convertedAppointmentId String? // if walk-in converted to a booked appointment
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([joinedAt])
+  @@index([tokenNumber])
+}
+
+// ─── Salon: Service packages / bundles (PRD §7.3) ───────────────────────────
+model SalonPackage {
+  id              String   @id @default(cuid())
+  tenantId        String
+  name            String // "Bridal Gold Package", "Hair Spa + Manicure Combo"
+  description     String?
+  packageType     String   @default("combo") // combo|prepaid|bridal|annual
+  totalPrice      Float // bundled price (often discounted vs sum of services)
+  originalPrice   Float // sum of service prices (for showing discount)
+  validityDays    Int      @default(90)
+  isActive        Boolean  @default(true)
+  // For prepaid packages: number of sessions
+  sessionsIncluded Int     @default(1)
+  // Configurable
+  allowTransfer   Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant  Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items   SalonPackageItem[]
+
+  @@index([tenantId])
+  @@index([packageType])
+  @@index([isActive])
+}
+
+model SalonPackageItem {
+  id              String   @id @default(cuid())
+  packageId       String
+  serviceId       String
+  quantity        Int      @default(1)
+  // Order in the package (for bridal multi-session sequences)
+  sequence        Int      @default(0)
+  // Optional: scheduled offset days from package purchase (for bridal)
+  offsetDays      Int      @default(0)
+
+  package SalonPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  service SalonService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+}
+
+// ─── Salon: Consultation forms (PRD §6.4 — colour/chemical services) ────────
+model SalonConsultationForm {
+  id              String   @id @default(cuid())
+  tenantId        String
+  customerId      String
+  appointmentId   String?
+  // Form responses (JSON: {questions: [...], answers: {...}})
+  formType        String   @default("colour_patch_test") // colour_patch_test|skin_sensitivity|bridal|general
+  hairHistory     String?
+  allergies       String?
+  desiredOutcome  String?
+  referencePhotosJson String? // array of URLs (with client consent)
+  // Status
+  status          String   @default("pending") // pending|submitted|reviewed
+  submittedAt     DateTime?
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  createdAt       DateTime @default(now())
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer SalonCustomer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([appointmentId])
+  @@index([status])
+}
+
+// ─── Salon: Feedback (PRD §6.3 — post-visit feedback) ───────────────────────
+model SalonFeedback {
+  id              String   @id @default(cuid())
+  tenantId        String
+  customerId      String
+  appointmentId   String?
+  rating          Int // 1-5 stars
+  reviewText      String?
+  // Categories
+  serviceQuality  Int? // 1-5
+  stylistRating   Int?
+  cleanliness     Int?
+  valueForMoney   Int?
+  wouldRecommend  Boolean?
+  // Status
+  isPublic        Boolean  @default(false) // can be shown publicly?
+  googleReviewSubmitted Boolean @default(false)
+  createdAt       DateTime @default(now())
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer SalonCustomer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([rating])
+}
+
+// ─── Salon: Marketing campaigns (PRD §11 — broadcast + automated triggers) ──
+model SalonCampaign {
+  id              String   @id @default(cuid())
+  tenantId        String
+  name            String // "Diwali Glow-Up Special"
+  campaignType    String   @default("broadcast") // broadcast|triggered
+  trigger         String? // winback_30|winback_60|winback_90|birthday|anniversary|rebooking|membership_expiry|slow_day|seasonal|post_no_show|review_request|low_loyalty|renewal_reminder
+  // Targeting
+  segmentJson     String? // {tags:[],lastVisitDays:[],gender:"",membership:""}
+  targetCount     Int      @default(0)
+  // Content
+  messageTemplate String? // reference to WhatsApp template
+  messageBody     String
+  // Scheduling
+  scheduledAt     DateTime?
+  sentAt          DateTime?
+  // Metrics
+  sentCount       Int      @default(0)
+  deliveredCount  Int      @default(0)
+  readCount       Int      @default(0)
+  bookingCount    Int      @default(0)
+  revenueAttributed Float @default(0)
+  // A/B test
+  abVariant       String? // A|B
+  parentCampaignId String? // for A/B test children
+  status          String   @default("draft") // draft|scheduled|sending|sent|failed|cancelled
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([trigger])
+  @@index([scheduledAt])
+}
+
+// ─── Kirana / Retail Loyalty module ──────────────────────────────────────────
+// ─── Part 5: BillScan — AI bill-scan OCR audit trail ─────────────────────────
+model BillScan {
+  id                String   @id @default(cuid())
+  tenantId          String
+  imagePath         String
+  originalFilename  String?
+  detectedLanguage  String?
+  supplier          String?
+  invoiceNumber     String?
+  invoiceDate       String?
+  extractedItems    String // JSON array
+  subtotal          Float    @default(0)
+  taxAmount         Float    @default(0)
+  grandTotal        Float    @default(0)
+  confidence        String   @default("medium")
+  extractionNotes   String?
+  processingTimeMs  Int?
+  status            String   @default("processing")
+  errorMessage      String?
+  indexedProductIds String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ─── Part 5: KiranaBriefing — daily AI briefing cache ────────────────────────
+model KiranaBriefing {
+  id              String   @id @default(cuid())
+  tenantId        String
+  briefingDate    DateTime
+  weatherText     String?
+  weatherTempC    Float?
+  festival        String?
+  lowStockCount   Int      @default(0)
+  lowStockItems   String?
+  yesterdaySales  Float    @default(0)
+  yesterdayOrders Int      @default(0)
+  briefingText    String
+  language        String   @default("en")
+  createdAt       DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, briefingDate])
+  @@index([tenantId, briefingDate])
+}
+
+// ─── Part 5: StoreDirectory — public geo-discovery ───────────────────────────
+model StoreDirectory {
+  id             String   @id @default(cuid())
+  tenantId       String   @unique
+  name           String
+  description    String?
+  phone          String?
+  address        String?
+  city           String?
+  latitude       Float?
+  longitude      Float?
+  upiVpa         String?
+  upiName        String?
+  isDiscoverable Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([isDiscoverable])
+  @@index([isActive])
+}
+
+// ─── Part 6: Counter — atomic sequence for invoice/order numbering ───────────
+model Counter {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String // "invoice" | "return" | "purchase" | "cart"
+  seq       Int      @default(0)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+// ─── Part 6: StockMovement — append-only inventory audit trail ───────────────
+model StockMovement {
+  id             String   @id @default(cuid())
+  tenantId       String
+  productId      String
+  productName    String
+  type           String // POS_SALE|RETURN|PURCHASE|ADJUSTMENT|DAMAGE|WASTAGE|INITIAL
+  quantityChange Float
+  previousStock  Float
+  newStock       Float
+  reason         String?
+  referenceType  String? // OrderEvent|ReturnRecord|PurchaseRecord|BillScan|Manual
+  referenceId    String?
+  createdBy      String?
+  createdAt      DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([productId])
+  @@index([type])
+  @@index([createdAt])
+  @@index([referenceType, referenceId])
+}
+
+// ─── Part 6: CustomerLedgerEntry — khaata credit/due audit trail ─────────────
+model CustomerLedgerEntry {
+  id            String   @id @default(cuid())
+  tenantId      String
+  customerId    String
+  customerPhone String?
+  customerName  String?
+  type          String // sale|payment|due|return|due_adjustment|credit|change_not_returned
+  amount        Float // positive = owes more, negative = owes less
+  balanceBefore Float
+  balanceAfter  Float
+  paymentMethod String? // cash|upi|card|khaata|bank_transfer
+  referenceType String? // OrderEvent|ReturnRecord|DueAdjustment
+  referenceId   String?
+  description   String?
+  createdBy     String?
+  createdAt     DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([customerPhone])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// ─── Part 6: Supplier ────────────────────────────────────────────────────────
+model Supplier {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  supplierCode       String?
+  businessName       String
+  contactPersonName  String?
+  contactNo          String?
+  email              String?
+  physicalAddress    String?
+  city               String?
+  state              String?
+  gstNo              String?
+  supplierType       String   @default("wholesaler")
+  outstandingBalance Float    @default(0)
+  advanceBalance     Float    @default(0)
+  totalPurchases     Float    @default(0)
+  creditPeriod       Int      @default(0)
+  status             String   @default("active")
+  notes              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  products           InventoryItem[]
+  purchases          PurchaseRecord[]
+  bills              Bill[]
+  purchaseReturns    PurchaseReturn[]
+  purchaseOrders     PurchaseOrder[]
+  goodsReceivedNotes GoodsReceivedNote[]
+
+  @@index([tenantId])
+  @@index([businessName])
+  @@index([gstNo])
+  @@index([status])
+}
+
+// ─── Part 6: PurchaseRecord — supplier stock-in ──────────────────────────────
+model PurchaseRecord {
+  id            String   @id @default(cuid())
+  tenantId      String
+  supplierId    String?
+  supplierName  String?
+  billScanId    String?
+  purchaseCode  String?
+  purchaseDate  DateTime @default(now())
+  items         String // JSON array
+  subtotal      Float    @default(0)
+  taxAmount     Float    @default(0)
+  totalAmount   Float    @default(0)
+  paidAmount    Float    @default(0)
+  paymentMode   String   @default("cash")
+  paymentStatus String   @default("paid")
+  status        String   @default("finalized")
+  notes         String?
+  createdBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([supplierId])
+  @@index([purchaseDate])
+  @@index([status])
+}
+
+// ─── Part 6: ReturnRecord — customer sales return ────────────────────────────
+model ReturnRecord {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  returnCode         String?
+  invoiceId          String
+  invoiceNumber      String?
+  customerId         String?
+  customerName       String?
+  returnDate         DateTime @default(now())
+  returnType         String   @default("partial")
+  refundMethod       String   @default("credit")
+  actualRefundMethod String?
+  refundProcessed    Boolean  @default(false)
+  items              String // JSON array
+  subtotal           Float    @default(0)
+  taxAmount          Float    @default(0)
+  discountAmount     Float    @default(0)
+  totalReturnAmount  Float    @default(0)
+  status             String   @default("processed")
+  notes              String?
+  createdBy          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([invoiceId])
+  @@index([customerId])
+  @@index([returnDate])
+  @@index([status])
+}
+
+// ─── Part 6: Cart — server-side cart with stock reservation ──────────────────
+model Cart {
+  id               String    @id @default(cuid())
+  tenantId         String
+  customerId       String?
+  customerPhone    String?
+  customerName     String?
+  sessionId        String?
+  items            String // JSON array
+  subtotal         Float     @default(0)
+  taxAmount        Float     @default(0)
+  discountAmount   Float     @default(0)
+  totalAmount      Float     @default(0)
+  status           String    @default("draft") // draft|confirmed|checked_out|expired|cancelled
+  aiConversationId String?
+  expiresAt        DateTime?
+  createdBy        String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([sessionId])
+  @@index([status])
+}
+
+// ─── Agency / Reseller module ────────────────────────────────────────────────
+model AgencyClient {
+  id           String    @id @default(cuid())
+  tenantId     String // the agency tenant
+  clientName   String // client business name
+  clientType   String // restaurant|medical_store|retail|salon|...
+  contactName  String
+  contactEmail String
+  contactPhone String
+  planTier     String    @default("growth") // plan sold to this client
+  monthlyFee   Float // what client pays the agency
+  costPrice    Float // what agency pays MindStack
+  margin       Float     @default(0) // monthlyFee - costPrice
+  status       String    @default("active") // active|trial|churned|suspended
+  startDate    DateTime  @default(now())
+  endDate      DateTime?
+  chatbotId    String? // the client's chatbot (if provisioned)
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([clientType])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AI EMPLOYEE VISION — New models (Prompt 01)
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ─── Unified Customer Profile (replaces scattered customer entities) ─────────
+model Customer {
+  id                      String    @id @default(cuid())
+  tenantId                String
+  name                    String?
+  phone                   String? // primary identifier
+  email                   String?
+  address                 String?
+  city                    String?
+  customerHash            String? // SHA-256 for MAG linkage
+  // Intelligence fields
+  segment                 String    @default("new") // new|regular|vip|at_risk|churned|chronic|inactive
+  lifetimeValue           Float     @default(0) // total revenue from this customer
+  totalOrders             Int       @default(0)
+  totalSpent              Float     @default(0)
+  averageOrderValue       Float     @default(0)
+  firstVisitAt            DateTime?
+  lastVisitAt             DateTime?
+  lastOrderAt             DateTime?
+  visitCount              Int       @default(0)
+  churnRiskScore          Float     @default(0) // 0-100, higher = more likely to churn
+  churnRiskTrend          String? // "up" | "down" | "stable" — direction since last compute
+  nextPurchasePredictedAt DateTime?
+  lastSegmentChangeAt     DateTime? // when the auto-segment last changed
+  preferredLanguage       String    @default("auto")
+  preferredChannel        String    @default("whatsapp") // whatsapp|widget|sms
+  notes                   String?
+  tags                    String? // JSON array: ["chronic", "diabetic", "vip"]
+  isOptedIn               Boolean   @default(true) // WhatsApp opt-in
+  // ─── Kirana loyalty (Part 5) + BizzAI credit (Part 6) ─────────────────────
+  loyaltyTier             String? // bronze|silver|gold|platinum
+  loyaltyPointsBalance    Int       @default(0)
+  khaataBalance           Float     @default(0) // positive = customer owes store
+  creditLimit             Float     @default(0) // max allowed khaataBalance
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderEvents OrderEvent[]
+  broadcasts  BroadcastRecipient[]
+
+  @@index([tenantId])
+  @@index([phone])
+  @@index([segment])
+  @@index([customerHash])
+}
+
+// ─── Order/Purchase History ──────────────────────────────────────────────────
+model OrderEvent {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  customerId          String?
+  customerPhone       String?
+  customerName        String?
+  items               String // JSON: [{productId, name, qty, price, mrp, gstRate, category, lineTotal}]
+  totalAmount         Float
+  channel             String   @default("pos") // pos|whatsapp|widget|manual
+  status              String   @default("completed") // completed|cancelled|refunded
+  conversationId      String?
+  // ─── Kirana POS (Part 5) ──────────────────────────────────────────────────
+  invoiceNumber       String? // INV-00001 (atomic Counter)
+  paymentMode         String   @default("cash") // cash|upi|card|khaata|split|bank_transfer
+  upiReference        String?
+  discountAmount      Float    @default(0)
+  // ─── BizzAI POS (Part 6) ──────────────────────────────────────────────────
+  subtotal            Float    @default(0)
+  taxAmount           Float    @default(0)
+  paidAmount          Float    @default(0)
+  creditApplied       Float    @default(0)
+  previousDueAmount   Float    @default(0)
+  changeReturned      Float    @default(0)
+  paymentStatus       String   @default("paid") // paid|unpaid|partial
+  splitPaymentDetails String? // JSON: [{method, amount}]
+  returnedAmount      Float    @default(0)
+  hasReturns          Boolean  @default(false)
+  orderState          String   @default("completed") // draft|confirmed|paid|completed|cancelled|returned
+  createdBy           String?
+  // ─── Gap fixes: idempotency + promotions ───────────────────────────────────
+  externalId          String? // idempotency key (prevents duplicate orders on retry)
+  promotionApplied    String? // JSON: [{promotionId, type, amountSaved}]
+  createdAt           DateTime @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, externalId])
+  @@index([tenantId])
+  @@index([customerPhone])
+  @@index([customerId])
+  @@index([createdAt])
+  @@index([invoiceNumber])
+  @@index([paymentStatus])
+  @@index([orderState])
+}
+
+// ─── Broadcast / Campaign ─────────────────────────────────────────────────────
+model Broadcast {
+  id             String    @id @default(cuid())
+  tenantId       String
+  name           String // "Diwali Special Offer"
+  message        String // the message content
+  channel        String    @default("whatsapp") // whatsapp|sms|widget
+  status         String    @default("draft") // draft|pending_approval|approved|sending|sent|failed|cancelled
+  audienceType   String    @default("all") // all|segment|individuals
+  audienceFilter String? // JSON: {segment: "vip"} or {phone: ["..."]}
+  recipientCount Int       @default(0)
+  sentCount      Int       @default(0)
+  failedCount    Int       @default(0)
+  deliveredCount Int       @default(0)
+  readCount      Int       @default(0)
+  scheduledAt    DateTime? // when to send (null = immediate)
+  sentAt         DateTime?
+  aiGenerated    Boolean   @default(false) // was content AI-generated?
+  approvedBy     String? // user ID who approved
+  approvedAt     DateTime?
+  conversationId String? // if triggered from a conversation
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  recipients BroadcastRecipient[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+model BroadcastRecipient {
+  id          String    @id @default(cuid())
+  broadcastId String
+  customerId  String?
+  phone       String
+  name        String?
+  status      String    @default("pending") // pending|sent|failed|delivered|read
+  sentAt      DateTime?
+  error       String?
+  createdAt   DateTime  @default(now())
+
+  broadcast Broadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  customer  Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([broadcastId])
+  @@index([customerId])
+}
+
+// ─── Reminder Rules + Dispatch ────────────────────────────────────────────────
+model ReminderRule {
+  id              String   @id @default(cuid())
+  tenantId        String
+  name            String // "Refill Reminder 5 Days Before"
+  industryType    String? // restaurant|medical_store|etc (null = all)
+  triggerType     String // time_based|event_based|behavior_based
+  triggerConfig   String // JSON: {daysBefore: 5, field: "refillDate"} or {eventType: "no_visit_30_days"}
+  messageTemplate String // "Hi {name}, your {drugName} refill is due in {days} days."
+  channel         String   @default("whatsapp")
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  dispatches ReminderDispatch[]
+
+  @@index([tenantId])
+  @@index([isActive])
+}
+
+model ReminderDispatch {
+  id             String    @id @default(cuid())
+  reminderRuleId String
+  tenantId       String
+  customerId     String?
+  customerPhone  String
+  customerName   String?
+  message        String // personalized message
+  scheduledAt    DateTime
+  sentAt         DateTime?
+  status         String    @default("pending") // pending|sent|failed|skipped
+  error          String?
+  createdAt      DateTime  @default(now())
+
+  reminderRule ReminderRule @relation(fields: [reminderRuleId], references: [id], onDelete: Cascade)
+
+  @@index([reminderRuleId])
+  @@index([tenantId])
+  @@index([scheduledAt])
+  @@index([status])
+}
+
+// ─── Customer Segments ────────────────────────────────────────────────────────
+model Segment {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String // "VIP Customers", "At-Risk", "Chronic Patients"
+  description String?
+  criteria    String // JSON: {minLTV: 10000, maxDaysSinceVisit: 30}
+  color       String   @default("#145A32")
+  isAuto      Boolean  @default(false) // auto-computed vs manual
+  memberCount Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  memberships SegmentMembership[]
+
+  @@index([tenantId])
+}
+
+model SegmentMembership {
+  id            String    @id @default(cuid())
+  segmentId     String
+  tenantId      String
+  customerId    String?
+  customerPhone String?
+  addedAt       DateTime  @default(now())
+  removedAt     DateTime?
+
+  segment Segment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+
+  @@index([segmentId])
+  @@index([tenantId])
+  @@index([customerId])
+}
+
+// ─── AI Action Proposals + Approval Workflow ──────────────────────────────────
+model AiActionProposal {
+  id           String    @id @default(cuid())
+  tenantId     String
+  roleId       String? // which AI Employee role proposed this (R1-R6)
+  proposalType String // broadcast|reminder|reorder|followup|insight|recommendation|refund|campaign|invoice
+  title        String
+  description  String // what the AI proposes to do
+  actionData   String // JSON: the full action payload
+  status       String    @default("pending") // pending|approved|rejected|executed|expired
+  autonomyTier Int       @default(2) // 0=autonomous, 1=notify_only, 2=approval_gated
+  // Vision A.1: behavior mode
+  behaviorMode String    @default("automated") // automated|predictive|responsive
+  priority     String    @default("medium") // low|medium|high|urgent
+  // Vision A.5: reasoning trace
+  reasoningTrace String? // JSON: what data was used, what the decision was, and why
+  approvedBy   String?
+  approvedAt   DateTime?
+  executedAt   DateTime?
+  result       String? // execution result
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([priority])
+  @@index([roleId])
+  @@index([behaviorMode])
+}
+
+// ─── Insight Reports (AI-generated daily/weekly summaries) ────────────────────
+model InsightReport {
+  id         String   @id @default(cuid())
+  tenantId   String
+  reportType String // daily|weekly|monthly|custom
+  content    String // AI-generated report text
+  metrics    String? // JSON: {revenue, orders, queries, etc.}
+  highlights String? // JSON array of key insights
+  period     String // "2026-08-23" or "2026-W34"
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([reportType])
+  @@index([period])
+}
+
+// ─── Owner Commands (natural language) ───────────────────────────────────────
+model OwnerCommand {
+  id           String   @id @default(cuid())
+  tenantId     String
+  rawCommand   String // "send today's special to all"
+  parsedIntent String // broadcast|reminder|report|query|reorder
+  parsedParams String? // JSON: {audience: "all", content: "today's special"}
+  status       String   @default("parsed") // parsed|executing|completed|failed
+  result       String?
+  createdAt    DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+// ─── Daily Operations ─────────────────────────────────────────────────────────
+model DailyChecklistItem {
+  id                String    @id @default(cuid())
+  tenantId          String
+  date              DateTime // the day this checklist is for
+  task              String // "Open shop", "Check inventory", "Send daily special"
+  category          String    @default("general") // opening|operations|closing|marketing
+  isCompleted       Boolean   @default(false)
+  completedAt       DateTime?
+  completedBy       String? // user ID or "ai"
+  isRecurring       Boolean   @default(true)
+  recurrencePattern String    @default("daily") // daily|weekly|monthly
+  createdAt         DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([date])
+  @@index([isCompleted])
+}
+
+model StaffSchedule {
+  id         String   @id @default(cuid())
+  tenantId   String
+  staffName  String
+  role       String? // "chef", "pharmacist", "stylist"
+  shiftStart DateTime
+  shiftEnd   DateTime
+  status     String   @default("scheduled") // scheduled|present|absent|completed
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([shiftStart])
+  @@index([status])
+}
+
+model RevenueTarget {
+  id           String    @id @default(cuid())
+  tenantId     String
+  date         DateTime // daily target
+  targetAmount Float
+  actualAmount Float     @default(0)
+  achievedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([date])
+}
+
+// ─── AI Employee Role Config ─────────────────────────────────────────────────
+model AiEmployeeRoleConfig {
+  id           String   @id @default(cuid())
+  tenantId     String
+  roleId       String // R1|receptionist, R2|sales_associate, R3|accountant, R4|marketing_manager, R5|operations_manager, R6|customer_support
+  roleName     String
+  isActive     Boolean  @default(true)
+  // Vision A.2: 4-tier authority matrix
+  // 0 = autonomous, 1 = notify_only, 2 = approval_gated, 3 = never (disabled)
+  // Note: "Never" tier means the role is inactive, so we use 0-2 for active tiers
+  autonomyTier Int      @default(1) // 0=autonomous, 1=notify_only, 2=approval_gated
+  monthlyFee   Float    @default(999)
+  config       String? // JSON: role-specific settings (overbooking ceiling, discount ceiling, etc.)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([roleId])
+  @@index([isActive])
+}
+
+// ─── Scheduled Jobs (cron) ────────────────────────────────────────────────────
+model ScheduledJob {
+  id          String    @id @default(cuid())
+  tenantId    String
+  jobType     String // daily_recommendation|broadcast_send|reminder_dispatch|report_generate
+  cronPattern String // "0 9 * * *" (9 AM daily)
+  config      String? // JSON: job-specific config
+  lastRunAt   DateTime?
+  nextRunAt   DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([jobType])
+  @@index([nextRunAt])
+}
+
+// ─── Add new relations to Tenant ─────────────────────────────────────────────
+// (Tenant model already has knowledgeFolders, agencyClients, etc.)
+
+// ─── AI Action Log (execution audit trail) ────────────────────────────────────
+// Each row records ONE concrete execution of an AI action — decoupled from the
+// proposal (which captures the lifecycle of an AI suggestion). Use this to show
+// "what did my AI employees do today" and to compute cost per action.
+model AiActionLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  roleId     String? // which AI Employee role executed this (R1-R6)
+  proposalId String? // linked AiActionProposal (null for direct calls)
+  actionType String // broadcast|reminder|reorder|followup|insight|recommendation|segment_change|role_toggle|invoice|refund|campaign
+  // Vision A.1: behavior mode
+  behaviorMode String  @default("automated") // automated|predictive|responsive
+  // Vision A.2: authority tier used
+  authorityTier String  @default("autonomous") // autonomous|notify_only|approval_gated
+  // Vision A.5: reasoning trace — what data was used, what the decision was, and why
+  reasoningTrace String? // JSON: {dataUsed, decision, rationale}
+  result     String? // human-readable result summary
+  duration   Int      @default(0) // ms taken to execute
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([proposalId])
+  @@index([actionType])
+  @@index([roleId])
+  @@index([behaviorMode])
+  @@index([createdAt])
+}
+
+// ─── Campaign Sequence (multi-step WhatsApp campaign) ────────────────────────
+// A campaign is a sequence of N steps delivered to enrolled customers over time
+// (e.g. "Diwali 7-day drip": Day 1 teaser, Day 3 offer, Day 7 last-chance).
+// Each step in `steps` JSON: {
+//   stepNumber, delayHours, messageTemplate,
+//   channel: whatsapp|sms|widget,
+//   condition?: "previous_read" | "previous_replied" | undefined
+// }
+model CampaignSequence {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String // "Diwali 7-day drip"
+  description String? // optional human-readable summary
+  steps       String // JSON: [{stepNumber, delayHours, messageTemplate, channel, condition?}]
+  status      String   @default("draft") // draft|active|paused|completed|archived
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  enrollments CampaignEnrollment[]
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+// ─── Campaign Enrollment (which customer is in which campaign step) ───────────
+model CampaignEnrollment {
+  id                 String    @id @default(cuid())
+  tenantId           String // denormalized for direct tenant-scoped queries
+  campaignSequenceId String
+  customerId         String?
+  customerPhone      String // denormalized so we can enroll non-Customer rows too
+  customerName       String? // denormalized display name (snapshot at enrollment time)
+  currentStep        Int       @default(0) // 0-indexed step index (next step to send)
+  status             String    @default("active") // active|completed|opted_out|failed|cancelled|dropped
+  enrolledAt         DateTime  @default(now())
+  lastStepAt         DateTime?
+
+  campaignSequence CampaignSequence @relation(fields: [campaignSequenceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([campaignSequenceId])
+  @@index([customerId])
+  @@index([status])
+}
+
+// ─── Content Draft (AI-generated content before broadcast creation) ──────────
+// A draft lifecycle: ai_generated → pending_review → approved → used (broadcast
+// created) | rejected | archived. Lets the owner preview + edit AI content
+// before it becomes a broadcast.
+model ContentDraft {
+  id         String    @id @default(cuid())
+  tenantId   String
+  type       String // daily_special|festival_greeting|birthday|promo|weekly_report|...
+  content    String // the draft text
+  status     String    @default("pending_review") // pending_review|approved|rejected|used|archived
+  approvedBy String?
+  approvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([type])
+}
+
+// ─── Usage Record (Prompt P08 — Revenue Model) ─────────────────────────────────
+// Per-month per-metric usage counters for usage-based billing. Each row tracks
+// ONE metric (broadcasts|content_generation|voice_queries|storage_mb|queries) for
+// ONE tenant in ONE calendar month (monthKey format: "2026-08"). Queries are
+// also tracked on Tenant.queryCountMonth for fast read-path checks; the
+// UsageRecord row provides the audit trail + monthly reset.
+//
+// Storage is a snapshot metric — recomputed on each call to getUsageSummary
+// from KnowledgeDocument.totalStorage.
+model UsageRecord {
+  id          String   @id @default(cuid())
+  tenantId    String
+  monthKey    String // "2026-08" — calendar month
+  metric      String // broadcasts|content_generation|voice_queries|storage_mb|queries
+  count       Int      @default(0) // current month's usage count
+  limit       Int      @default(0) // the plan/tier limit for this metric (0 = unlimited)
+  overageCost Float    @default(0) // projected INR cost of usage above limit
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, monthKey, metric])
+  @@index([tenantId])
+  @@index([monthKey])
+  @@index([metric])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// GAP FIXES — from bharatshop + SuperPOS + BizzAI deep gap analysis
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ─── Promotion engine (from SuperPOS) ────────────────────────────────────────
+model Promotion {
+  id              String    @id @default(cuid())
+  tenantId        String
+  name            String // "Buy 2 Get 1 Free Soap"
+  type            String // buyxgety|percent|fixed
+  productBarcode  String? // specific product (optional)
+  category        String? // specific category (optional)
+  requiredQty     Int       @default(1) // buy X
+  freeQty         Int       @default(0) // get Y free (for buyxgety)
+  discountPercent Float     @default(0) // % off (for percent)
+  discountAmount  Float     @default(0) // flat ₹ off (for fixed)
+  startDate       DateTime  @default(now())
+  endDate         DateTime?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([isActive])
+  @@index([category])
+}
+
+// ─── AuditLog with hash-chaining (from BizzAI) ───────────────────────────────
+model AuditLog {
+  id             String   @id @default(cuid())
+  tenantId       String
+  userId         String?
+  action         String // CREATE_SALE|UPDATE_PRODUCT|DELETE_RETURN|etc.
+  entityType     String // OrderEvent|InventoryItem|Customer|ReturnRecord|etc.
+  entityId       String?
+  beforeSnapshot String? // JSON
+  afterSnapshot  String? // JSON
+  hash           String? // SHA-256 of (previousHash + action + entityType + entityId + timestamp)
+  previousHash   String? // hash of the previous AuditLog row (chain)
+  ipAddress      String?
+  userAgent      String?
+  metadata       String? // JSON: extra context
+  createdAt      DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ─── Expense tracking (from BizzAI) ──────────────────────────────────────────
+model Expense {
+  id              String   @id @default(cuid())
+  tenantId        String
+  categoryId      String?
+  amount          Float
+  description     String
+  paymentMode     String   @default("cash") // cash|upi|card|bank_transfer
+  bankAccountId   String?
+  referenceNumber String? // cheque no, UTR, etc.
+  expenseDate     DateTime @default(now())
+  status          String   @default("paid") // paid|pending|cancelled
+  notes           String?
+  createdBy       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category    ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  bankAccount BankAccount?     @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([categoryId])
+  @@index([expenseDate])
+  @@index([status])
+}
+
+model ExpenseCategory {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String // Rent|Electricity|Salaries|Transport|etc.
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+// ─── BankAccount + CashbankTransaction (from BizzAI) ─────────────────────────
+model BankAccount {
+  id             String   @id @default(cuid())
+  tenantId       String
+  bankName       String
+  accountNumber  String // stored as-is (could encrypt in future)
+  accountType    String   @default("savings") // savings|current|overdraft|loan
+  branch         String?
+  ifsc           String?
+  openingBalance Float    @default(0)
+  currentBalance Float    @default(0)
+  status         String   @default("active") // active|inactive
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  expenses     Expense[]
+  transactions CashbankTransaction[]
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+model CashbankTransaction {
+  id              String    @id @default(cuid())
+  tenantId        String
+  type            String // transfer|in|out
+  amount          Float
+  fromAccountId   String? // bank account ID or "cash"
+  toAccountId     String? // bank account ID or "cash"
+  description     String?
+  reference       String? // UTR, cheque no, etc.
+  transactionDate DateTime  @default(now())
+  reconciled      Boolean   @default(false)
+  reconciledAt    DateTime?
+  reconciledBy    String?
+  createdBy       String?
+  createdAt       DateTime  @default(now())
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bankAccount BankAccount? @relation(fields: [fromAccountId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([type])
+  @@index([transactionDate])
+  @@index([fromAccountId])
+  @@index([toAccountId])
+}
+
+// ─── Bill (supplier invoice — from BizzAI) ───────────────────────────────────
+model Bill {
+  id                String    @id @default(cuid())
+  tenantId          String
+  supplierId        String?
+  billNo            String? // BILL-YYYYMMDD-001
+  billDate          DateTime  @default(now())
+  dueDate           DateTime?
+  supplierInvoiceNo String? // supplier's own bill number
+  items             String // JSON: [{itemId, name, qty, purchaseRate, taxRate, hsnCode, taxableValue, cgst, sgst, igst, total}]
+  subtotal          Float     @default(0)
+  itemDiscount      Float     @default(0)
+  billDiscount      Float     @default(0)
+  shippingCharges   Float     @default(0)
+  totalCGST         Float     @default(0)
+  totalSGST         Float     @default(0)
+  totalIGST         Float     @default(0)
+  roundOff          Float     @default(0)
+  totalAmount       Float     @default(0)
+  paidAmount        Float     @default(0)
+  outstandingAmount Float     @default(0)
+  paymentStatus     String    @default("unpaid") // unpaid|partial|paid|overdue
+  approvalStatus    String    @default("approved") // draft|pending|approved|rejected
+  notes             String?
+  createdBy         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([supplierId])
+  @@index([billDate])
+  @@index([paymentStatus])
+  @@index([approvalStatus])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// REMAINING GAP FIXES — Double-entry accounting + PurchaseReturn + PO/GRN
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ─── Double-entry accounting (from BizzAI gap #7) ───────────────────────────
+model ChartOfAccounts {
+  id         String   @id @default(cuid())
+  tenantId   String
+  code       String // "1000", "2000", etc.
+  name       String // "Cash", "Sales Revenue", "Inventory"
+  type       String // asset|liability|equity|revenue|expense
+  parentCode String? // for hierarchical accounts
+  balance    Float    @default(0) // running balance
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+  @@index([type])
+}
+
+model JournalEntry {
+  id                String   @id @default(cuid())
+  tenantId          String
+  entryNumber       String? // JE-00001
+  entryDate         DateTime @default(now())
+  description       String
+  referenceType     String? // OrderEvent|Bill|Expense|Return|Manual
+  referenceId       String?
+  lines             String // JSON: [{accountCode, accountName, debit, credit, description}]
+  totalDebit        Float    @default(0)
+  totalCredit       Float    @default(0)
+  status            String   @default("posted") // draft|posted|void
+  financialPeriodId String?
+  createdBy         String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([entryDate])
+  @@index([status])
+  @@index([referenceType, referenceId])
+}
+
+model FinancialPeriod {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String // "FY 2026-27 Q1"
+  startDate DateTime
+  endDate   DateTime
+  status    String   @default("open") // open|locked|closed
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, startDate, endDate])
+  @@index([tenantId])
+  @@index([status])
+}
+
+// ─── PurchaseReturn + QualityInspection (from BizzAI gap #4) ─────────────────
+model PurchaseReturn {
+  id              String    @id @default(cuid())
+  tenantId        String
+  returnCode      String? // PRET-00001
+  supplierId      String?
+  supplierName    String?
+  purchaseId      String? // FK to PurchaseRecord
+  billId          String? // FK to Bill (if from a bill)
+  returnDate      DateTime  @default(now())
+  items           String // JSON: [{productName, itemId?, quantity, rate, condition, reason, disposition}]
+  subtotal        Float     @default(0)
+  taxAmount       Float     @default(0)
+  totalAmount     Float     @default(0)
+  disposition     String    @default("restock") // restock|quarantine|scrap|vendor_return|repair
+  status          String    @default("draft") // draft|pending_approval|approved|rejected|processing|completed|cancelled
+  approvedBy      String?
+  approvedAt      DateTime?
+  rejectedBy      String?
+  rejectedAt      DateTime?
+  rejectionReason String?
+  notes           String?
+  createdBy       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([supplierId])
+  @@index([status])
+  @@index([returnDate])
+}
+
+model QualityInspection {
+  id               String   @id @default(cuid())
+  tenantId         String
+  purchaseReturnId String?
+  productId        String?
+  productName      String?
+  inspectionDate   DateTime @default(now())
+  inspector        String?
+  status           String   @default("pending") // pending|passed|failed|partial
+  defects          String? // JSON: [{type, severity, count, notes}]
+  notes            String?
+  createdBy        String?
+  createdAt        DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([purchaseReturnId])
+  @@index([status])
+}
+
+// ─── PurchaseOrder + GoodsReceivedNote (from BizzAI gap #8) ──────────────────
+model PurchaseOrder {
+  id           String    @id @default(cuid())
+  tenantId     String
+  supplierId   String?
+  supplierName String?
+  poNumber     String? // PO-00001
+  orderDate    DateTime  @default(now())
+  expectedDate DateTime?
+  items        String // JSON: [{itemId?, name, quantity, unitPrice, taxRate, total}]
+  subtotal     Float     @default(0)
+  taxAmount    Float     @default(0)
+  totalAmount  Float     @default(0)
+  status       String    @default("draft") // draft|sent|partially_received|received|cancelled
+  notes        String?
+  createdBy    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([supplierId])
+  @@index([status])
+  @@index([orderDate])
+}
+
+model GoodsReceivedNote {
+  id              String   @id @default(cuid())
+  tenantId        String
+  purchaseOrderId String?
+  supplierId      String?
+  supplierName    String?
+  grnNumber       String? // GRN-00001
+  receivedDate    DateTime @default(now())
+  items           String // JSON: [{itemId?, name, orderedQty, receivedQty, batchNo?, expiryDate?, condition}]
+  subtotal        Float    @default(0)
+  taxAmount       Float    @default(0)
+  totalAmount     Float    @default(0)
+  status          String   @default("received") // received|inspected|stocked|rejected
+  notes           String?
+  createdBy       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([purchaseOrderId])
+  @@index([supplierId])
+  @@index([status])
+  @@index([receivedDate])
+}
+
+// ─── Search Log (for debugging chatbot answer quality) ───────────────────────
+model SearchLog {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  chatbotId             String?
+  conversationId        String?
+  sessionId             String?
+  question              String // what the customer asked
+  questionType          String? // document|inventory|general|owner-command
+  queryRewritten        String? // rewritten query (if history context was used)
+  retrievalStage        String? // bm25|cosine|fused|reranked
+  docResultsCount       Int      @default(0) // how many doc chunks were found
+  docTopScore           Float? // top relevance score
+  docSources            String? // JSON: [{docName, score}]
+  inventoryResultsCount Int      @default(0) // how many inventory items matched
+  inventoryTopScore     Float? // top inventory match score
+  inventoryItems        String? // JSON: [{name, score}]
+  contextPassed         Boolean  @default(false) // was context actually passed to the LLM?
+  finalAnswer           String? // the answer given (truncated to 500 chars)
+  answerSource          String? // business-docs|inventory|general|fallback|cache
+  confidence            Float?
+  responseMs            Int?
+  createdAt             DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([createdAt])
+  @@index([questionType])
+  @@index([answerSource])
+}
+
+// ─── Maps + Delivery: DeliveryOrder model ───────────────────────────────────
+// Enterprise Porter integration: pickup ETA (rider→store) + drop ETA (store→customer),
+// full status timeline, rider assignment/pickup/delivery timestamps, and a
+// delivery lifecycle history log for audit + customer-facing tracking.
+model DeliveryOrder {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  orderInvoiceNumber String // FK to OrderEvent.invoiceNumber
+  orderEventId       String? // FK to OrderEvent.id (nullable for orphan deliveries)
+  porterOrderId      String? // Porter's order ID
+  status             String    @default("created") // created|assigned|picked_up|en_route|delivered|cancelled
+  vehicleType        String    @default("two_wheeler") // two_wheeler|three_wheeler|tempo
+  fare               Float     @default(0) // INR
+  eta                Int       @default(30) // minutes — DROP ETA (store → customer)
+  pickupEta          Int       @default(15) // minutes — PICKUP ETA (rider → store)
+  pickupLat          Float
+  pickupLng          Float
+  pickupAddress      String
+  dropLat            Float
+  dropLng            Float
+  dropAddress        String
+  // Drop contact (customer)
+  customerName       String?
+  customerPhone      String?
+  // Rider info (live)
+  riderName          String?
+  riderPhone         String?
+  riderLat           Float?
+  riderLng           Float?
+  trackingUrl        String?
+  // Lifecycle timestamps
+  porterRequestedAt  DateTime?
+  riderAssignedAt    DateTime?
+  riderStartedAt     DateTime? // rider started toward store
+  pickedUpAt         DateTime? // goods collected from store
+  enRouteAt          DateTime? // rider en route to customer
+  deliveredAt        DateTime?
+  cancelledAt        DateTime?
+  // Status history (JSON array: [{status, at, note?}])
+  statusHistory      String    @default("[]") // JSON
+  // Simulation control — when running in dev/mock mode, this drives the
+  // rider's animated movement from origin → store → customer.
+  simulationState    String    @default("{}") // JSON {originLat, originLng, startedAt, speedKph, currentLeg}
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([porterOrderId])
+  @@index([orderInvoiceNumber])
+  @@index([orderEventId])
+  @@index([createdAt])
+}

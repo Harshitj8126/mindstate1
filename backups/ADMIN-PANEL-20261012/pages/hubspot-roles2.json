@@ -1,0 +1,28 @@
+{
+  "code": 200,
+  "data": {
+    "description": "",
+    "external": {},
+    "html": "<html><head></head><body></body></html>",
+    "httpStatus": 305,
+    "httpStatusText": "",
+    "metadata": {},
+    "title": "",
+    "url": "https://knowledge.hubspot.com/user-settings-and-management/manage-user-roles-and-permissions",
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 12,
+      "tokens": 12
+    }
+  },
+  "meta": {
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 12,
+      "tokens": 12
+    }
+  },
+  "status": 20000
+}

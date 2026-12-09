@@ -1,0 +1,28 @@
+#!/bin/bash
+# Pre-commit hook: protect .env from being wiped of Firebase config
+# Background: commit 688007a silently wiped .env to 50 bytes, deleting all
+# Firebase env vars. This hook refuses to commit if .env is staged without
+# the required Firebase vars.
+
+if git diff --cached --name-only | grep -q "^\.env$"; then
+  # .env is staged — check it has the required Firebase vars
+  staged_env=$(git show :.env 2>/dev/null)
+  if [ -z "$staged_env" ]; then
+    # .env staged for deletion — refuse
+    echo "ERROR: refusing to commit .env deletion."
+    echo "The .env file contains Firebase config that must not be deleted."
+    echo "If you intend to delete .env, bypass this hook with --no-verify (not recommended)."
+    exit 1
+  fi
+  # Check for required vars
+  for var in NEXT_PUBLIC_FIREBASE_API_KEY NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN NEXT_PUBLIC_FIREBASE_PROJECT_ID NEXT_PUBLIC_FIREBASE_APP_ID FIREBASE_PROJECT_ID; do
+    if ! echo "$staged_env" | grep -q "^$var="; then
+      echo "ERROR: refusing to commit .env — missing required var: $var"
+      echo "The .env file must contain all Firebase config vars."
+      echo "To restore, run: git show 27af793:.env > .env"
+      echo "If you intend to remove a var, bypass this hook with --no-verify (not recommended)."
+      exit 1
+    fi
+  done
+fi
+exit 0

@@ -1,0 +1,49 @@
+node_modules/
+.next/
+out/
+build/
+dev.log
+server.log
+*.log
+.env.local
+.env.*.local
+tool-results/
+# NOTE: "upload/" was causing the documents/upload route to be deleted!
+# The .gitignore pattern "upload/" matches ANY directory named "upload" including
+# src/app/api/v1/documents/upload/ — which is the API route for file uploads!
+# We only want to ignore the user-uploaded files in /home/z/my-project/upload/
+# So we use the absolute path pattern instead:
+/upload/
+# Ignore docs/ working notes but ship the Firebase setup guide that
+# auth-view.tsx toasts point users to. Using `docs/*` (not `docs/`)
+# because git can't re-include a file whose parent dir is excluded.
+docs/*
+!docs/FIREBASE-SETUP.md
+download/
+# Ignore tests/ working scratch directory BUT explicitly track our committed
+# phase test files. Without these `!` exceptions, the `tests/` rule silently
+# drops every new *.test.ts file when we run `git add -A`, which has caused
+# real data loss (e.g. tests/phase3-elec-premium.test.ts was wiped in a
+# previous session because it was never tracked).
+#
+# IMPORTANT: we use `tests/*` (not `tests/`) so git still traverses the
+# directory — otherwise the `!` re-includes below would have no effect
+# (git cannot re-include a file whose parent dir is excluded).
+tests/*
+!tests/phase1-elec-erp.test.ts
+!tests/phase1-msme-erp.test.ts
+!tests/phase2-elec-ai.test.ts
+!tests/phase2-msme-growth.test.ts
+!tests/phase3-msme-premium.test.ts
+!tests/phase3-elec-premium.test.ts
+!tests/python-runtime-build.sh
+!tests/python-runtime-container.sh
+skills/
+mini-services/
+# Exception: track the ml-inference mini-service source files (NOT its
+# node_modules), because it's part of the production architecture.
+!mini-services/ml-inference/
+!mini-services/ml-inference/index.ts
+!mini-services/ml-inference/package.json
+!mini-services/ml-inference/bun.lock
+agent-ctx/

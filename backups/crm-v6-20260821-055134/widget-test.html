@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Your AI Widget — MindStack AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #f7f5f0 0%, #e8e3da 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+      color: #1a1a18;
+    }
+    .container { max-width: 800px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 40px; }
+    .header h1 { font-size: 28px; margin-bottom: 10px; }
+    .header p { color: #666; font-size: 16px; }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 18px; margin-bottom: 12px; }
+    .card p { color: #555; line-height: 1.6; margin-bottom: 12px; font-size: 14px; }
+    .code-block {
+      background: #1a1a18;
+      color: #f7f5f0;
+      padding: 16px;
+      border-radius: 8px;
+      font-family: "SF Mono", Monaco, monospace;
+      font-size: 13px;
+      overflow-x: auto;
+      margin: 12px 0;
+      position: relative;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #145A32;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .copy-btn:hover { background: #1a6b3f; }
+    .status {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .status.loading { background: #fef3c7; color: #92400e; }
+    .status.ready { background: #d1fae5; color: #065f46; }
+    .status.error { background: #fee2e2; color: #991b1b; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+    .info-item { background: #f7f5f0; padding: 12px; border-radius: 8px; }
+    .info-label { font-size: 11px; color: #999; text-transform: uppercase; }
+    .info-value { font-size: 14px; font-weight: 600; margin-top: 4px; }
+    .footer { text-align: center; color: #999; font-size: 13px; margin-top: 30px; }
+    .footer a { color: #145A32; text-decoration: none; }
+    .chat-icon { font-size: 40px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="chat-icon">💬</div>
+      <h1>Test Your AI Widget</h1>
+      <p>This page shows exactly how your embedded AI chatbot will look and behave on a customer's website.</p>
+    </div>
+
+    <div class="card">
+      <div id="status" class="status loading">Loading your chatbot…</div>
+      <h2>Widget Status</h2>
+      <div id="info">
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Chatbot Name</div>
+            <div class="info-value" id="bot-name">—</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Documents Indexed</div>
+            <div class="info-value" id="doc-count">—</div>
+          </div>
+        </div>
+      </div>
+      <p>The chat bubble in the bottom-right corner is your live AI widget. Click it and ask any question — your AI will answer from your uploaded documents. This is exactly what your customers will see when they visit your website.</p>
+    </div>
+
+    <div class="card">
+      <h2>Embed Code (copy this to your website)</h2>
+      <p>Paste this single line of code into your website's HTML, just before the closing <code>&lt;/body&gt;</code> tag:</p>
+      <div class="code-block" id="code-block">
+        <button class="copy-btn" onclick="copyCode()">Copy</button>
+        <code id="embed-code">Loading…</code>
+      </div>
+      <p style="font-size: 13px; color: #999;">Works with WordPress, Wix, Shopify, Squarespace, and any HTML website.</p>
+    </div>
+
+    <div class="footer">
+      <p>This is a test page powered by <a href="/">MindStack AI</a>. The widget loads in a Shadow DOM — no CSS conflicts with your site.</p>
+    </div>
+  </div>
+
+  <script>
+    // Determine which chatbot to display:
+    // 1. Use ?chatbot_id= from URL if provided
+    // 2. Otherwise fetch the current user's first chatbot via /api/v1/auth/me
+    // 3. Fall back to the demo chatbot
+
+    async function init() {
+      const params = new URLSearchParams(window.location.search)
+      let chatbotId = params.get("chatbot_id") || params.get("chatbotId")
+      let botName = "AI Assistant"
+      let docCount = 0
+
+      // If no chatbot_id in URL, try to get the user's chatbot
+      if (!chatbotId) {
+        try {
+          const res = await fetch("/api/v1/auth/me", { credentials: "include" })
+          if (res.ok) {
+            const data = await res.json()
+            if (data.chatbot) {
+              chatbotId = data.chatbot.id
+              botName = data.chatbot.name
+            }
+          }
+        } catch (e) {
+          // Not authenticated — will use demo
+        }
+      }
+
+      // If still no chatbot, use demo
+      if (!chatbotId) {
+        chatbotId = "demo"
+        botName = "MindStack AI Demo"
+        document.getElementById("status").className = "status ready"
+        document.getElementById("status").textContent = "Demo mode — not logged in"
+      } else {
+        document.getElementById("status").className = "status ready"
+        document.getElementById("status").textContent = "Widget ready! Click the chat bubble below."
+      }
+
+      // Fetch widget config to get the real bot name + doc count
+      if (chatbotId !== "demo") {
+        try {
+          const configRes = await fetch("/api/v1/widget/config?chatbot_id=" + chatbotId)
+          if (configRes.ok) {
+            const configData = await configRes.json()
+            if (configData.chatbot) {
+              botName = configData.chatbot.name
+            }
+          }
+          // Get doc count
+          const docsRes = await fetch("/api/v1/documents", { credentials: "include" })
+          if (docsRes.ok) {
+            const docsData = await docsRes.json()
+            docCount = docsData.documents ? docsData.documents.filter(d => d.status === "active").length : 0
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById("bot-name").textContent = botName
+      document.getElementById("doc-count").textContent = docCount + (docCount === 1 ? " document" : " documents")
+
+      // Show embed code
+      const origin = window.location.origin
+      const embedCode = '<script src="' + origin + '/widget/embed.js?chatbot_id=' + chatbotId + '"><\/script>'
+      document.getElementById("embed-code").textContent = embedCode
+
+      // Load the actual widget
+      const script = document.createElement("script")
+      script.src = origin + "/widget/embed.js?chatbot_id=" + chatbotId
+      document.body.appendChild(script)
+    }
+
+    function copyCode() {
+      const code = document.getElementById("embed-code").textContent
+      navigator.clipboard.writeText(code)
+      const btn = document.querySelector(".copy-btn")
+      const original = btn.textContent
+      btn.textContent = "Copied!"
+      setTimeout(() => { btn.textContent = original }, 2000)
+    }
+
+    init()
+  </script>
+</body>
+</html>

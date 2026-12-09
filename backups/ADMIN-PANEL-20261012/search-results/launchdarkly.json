@@ -1,0 +1,47 @@
+[
+  {
+    "url": "https://www.cloudbees.com",
+    "name": "Feature Management: Control, Test, and Release",
+    "snippet": "Accelerate delivery with CloudBees Feature Management. Test in production and reduce risk with controlled rollouts, instant rollback, and complete ...",
+    "host_name": "www.cloudbees.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://pokemondb.net",
+    "name": "Rollout | Pokémon moves",
+    "snippet": "Rollout deals damage for 5 turns, doubling in power each turn . The move stops if it misses on any turn . If it doesn't miss, Rollout will deal 30, 60, 120 ...",
+    "host_name": "pokemondb.net",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://github.com",
+    "name": "Unexpected Kubernetes Rollout Restart Deployment",
+    "snippet": "I've floated the information below through a few other communities a few months back with no feedback. More troubleshooting went down this week and one ...",
+    "host_name": "github.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://argo-rollouts.readthedocs.io",
+    "name": "Rollout Spec - Kubernetes Progressive Delivery Controller",
+    "snippet": "Once the rollout is resumed the new ReplicaSet will be fully # scaled up before the switch occurs +optional previewReplicaCount: 1 # Indicates if the rollout ...",
+    "host_name": "argo-rollouts.readthedocs.io",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://pubmed.ncbi.nlm.nih.gov",
+    "name": "Rollout trial designs in implementation research are often",
+    "snippet": "by GE Simon · 2025 · Cited by 15 — Stepped wedge and other rollout trial designs may be well suited to evaluation of implementation strategies or policy changes.",
+    "host_name": "pubmed.ncbi.nlm.nih.gov",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  }
+]

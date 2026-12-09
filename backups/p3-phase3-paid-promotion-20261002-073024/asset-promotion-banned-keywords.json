@@ -1,0 +1,13 @@
+{
+  "_comment": "P3 Phase 3 — banned-keywords list for ASSET promotion auto-scan moderation. Edit this file to add/remove banned terms. The auto-scan does a case-insensitive substring match against the promotion's title + body. Keep it conservative — better to over-block first + soften later.",
+  "tobacco": ["cigarette", "cigarettes", "cigar", "cigars", "gutka", "gutkha", "pan masala", "khaini", "zarda", "bidi", "beedi", "vape", "vaping", "e-cigarette", "nicotine pouch", "tobacco", "smoking", "smokeless tobacco"],
+  "alcohol": ["alcohol", "whisky", "whiskey", "vodka", "rum", "gin", "beer", "wine", "liquor", "champagne", "brandy", "scotch", "tequila", "gin", "cocktail bar", "wine shop", "liquor shop", "bar sale", "happy hour drinks"],
+  "gambling": ["casino", "betting", "bet now", "gamble", "gambling", "lottery", "satta", "matka", "poker night", "jackpot", "slot machine", "lottery ticket", "online betting"],
+  "prescription_drugs": ["azithromycin", "viagra", "cialis", "xanax", "valium", "diazepam", "tramadol", "oxycontin", "percocet", "adderall", "ritalin", "codeine", "morphine", "fentanyl", "schedule h", "schedule x", "rx required sale", "prescription drug sale"],
+  "get_rich_quick": ["get rich quick", "double your money", "earn from home", "make money fast", "passive income guarantee", "mlm", "network marketing", "pyramid scheme", "investment return guarantee", "100% return", "guaranteed profit", "earn ₹50000 daily"],
+  "political": ["bjp", "congress", "aap", "sp", "bsp", "tdp", "dmk", "aiadmk", "shiv sena", "rss", "modi", "rahul gandhi", "vote for", "vote against", "election campaign", "party fund", "party donation"],
+  "religious_proselytizing": ["convert to", "accept jesus", "accept islam", "accept hinduism", "embrace religion", "religious conversion", "only true religion", "infidel", "kafir"],
+  "adult": ["escort service", "call girl", "adult content", "porn", "xxx", "sexual service", "massage parlor", "red light", "nsfw", "explicit"],
+  "weapons": ["firearm", "firearms for sale", "gun sale", "ammunition", "rifle", "pistol", "shotgun", "sword sale", "knives for sale", "airgun", "pellet gun"],
+  "fraud": ["fake certificate", "fake degree", "counterfeit", "duplicate currency", "black money", "hawala", "money laundering", "fake currency", "scam call"]
+}

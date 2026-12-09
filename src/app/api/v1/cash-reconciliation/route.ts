@@ -1,0 +1,20 @@
+import { NextRequest } from "next/server"
+import { getAuthContext, json, errorResponse } from "@/lib/api-helpers"
+import { getDayCashReconciliation } from "@/lib/invoice-engine"
+
+export const runtime = "nodejs"
+export const maxDuration = 15
+
+// GET /api/v1/cash-reconciliation?date=YYYY-MM-DD&actualClosingCash=...
+export async function GET(req: NextRequest) {
+  const ctx = await getAuthContext(req)
+  if (!ctx) return errorResponse("Not authenticated", 401)
+
+  const date = req.nextUrl.searchParams.get("date") || new Date().toISOString().slice(0, 10)
+  const actualClosingCash = req.nextUrl.searchParams.get("actualClosingCash")
+  const actual = actualClosingCash != null ? Number(actualClosingCash) : undefined
+
+  const result = await getDayCashReconciliation(ctx.tenant.id, new Date(date), actual)
+  if (!result.success) return errorResponse(result.error, 400)
+  return json({ reconciliation: result.data })
+}

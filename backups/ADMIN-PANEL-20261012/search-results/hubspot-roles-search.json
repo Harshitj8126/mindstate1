@@ -1,0 +1,29 @@
+[
+  {
+    "url": "https://www.rakacreative.com",
+    "name": "Your Guide to HubSpot User Permissions",
+    "snippet": "Oct 13, 2023 — Confused by HubSpot user permissions ? Our guide and free template can help you assign permissions that will improve security and efficiency.",
+    "host_name": "www.rakacreative.com",
+    "rank": 0,
+    "date": "Oct 13, 2023",
+    "favicon": ""
+  },
+  {
+    "url": "https://community.hubspot.com",
+    "name": "How do I give my super admin rights to someone else?",
+    "snippet": "Oct 31, 2017 — - Navigate to account menu > Settings . -Select Users & teams from sidebar menu. - select the name of the user to make edits. Read more",
+    "host_name": "community.hubspot.com",
+    "rank": 1,
+    "date": "Oct 31, 2017",
+    "favicon": ""
+  },
+  {
+    "url": "https://knowledge.hubspot.com",
+    "name": "View and manage user access to a record",
+    "snippet": "Dec 22, 2025 — Learn how Super Admins can view the users with access to each HubSpot -defined or custom object record in the CRM.",
+    "host_name": "knowledge.hubspot.com",
+    "rank": 2,
+    "date": "Dec 22, 2025",
+    "favicon": ""
+  }
+]

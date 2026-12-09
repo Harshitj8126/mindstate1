@@ -1,0 +1,33 @@
+name: AI Employee Golden Tests
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "src/lib/ai-employee/**"
+      - "src/lib/ai-employee-*.ts"
+      - "tests/ai-employee-golden/**"
+      - "prisma/schema.prisma"
+  push:
+    branches: [main, master]
+    paths:
+      - "src/lib/ai-employee/**"
+
+jobs:
+  ai-employee-golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install
+      - run: bun run db:generate
+      - run: bun run db:push
+        env:
+          DATABASE_URL: file:./db/ci-test.db
+      - run: bun run test:ai-employee-golden
+        env:
+          DATABASE_URL: file:./db/ci-test.db
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}

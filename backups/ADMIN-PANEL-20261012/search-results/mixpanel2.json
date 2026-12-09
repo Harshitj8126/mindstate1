@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://admin.google.com",
+    "name": "Sign in - Google Accounts",
+    "snippet": "Use your Google Account Email or phone . Use Guest mode to sign in privately. Create account For my personal use For work or my business English (United States)",
+    "host_name": "admin.google.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.microsoft.com/microsoft-365/business",
+    "name": "Microsoft 365 Administration",
+    "snippet": "The Microsoft 365 admin center allows IT teams and professionals to manage apps, services, data, devices, and users across your Microsoft 365 subscription.",
+    "host_name": "www.microsoft.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://workspace.google.com/products/admin",
+    "name": "Manage and secure Workspace with Admin console",
+    "snippet": "With Admin console, you can manage Workspace users, devices, apps, and data across your organization. focus on higher-value projects",
+    "host_name": "workspace.google.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.acus.gov/page",
+    "name": "Administrative Conference of the United States: Home",
+    "snippet": "ACUS identifies effective solutions that improve federal agency processes to make them fairer and more efficient. conduct regulatory programs, administer ...",
+    "host_name": "www.acus.gov",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://admin.formstack.com",
+    "name": "Formstack Login",
+    "snippet": "No information is available for this page. Learn why",
+    "host_name": "admin.formstack.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://play.google.com/store/apps/details?id=com.google.android.apps.enterprise.cpanel&hl=en_US",
+    "name": "Google Admin - Apps on Google Play",
+    "snippet": "Jun 3, 2026 — Google Admin lets you manage your Google Cloud account on-the-go. Add and manage users and groups, contact support, and view audit logs for ... Read more",
+    "host_name": "play.google.com",
+    "rank": 5,
+    "date": "Jun 3, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://docs.djangoproject.com/ref/contrib/admin",
+    "name": "The Django admin site",
+    "snippet": "In this document we discuss how to activate, use, and customize Django's admin interface. Overview¶ The admin is enabled in the default project template used ...",
+    "host_name": "docs.djangoproject.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://console.jumpcloud.com/login/admin",
+    "name": "JumpCloud Admin Portal",
+    "snippet": "No information is available for this page. Learn why",
+    "host_name": "console.jumpcloud.com",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  }
+]

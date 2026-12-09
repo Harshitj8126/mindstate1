@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://rainn.org/share-the-facts",
+    "name": "Consent 101: Respect, Boundaries, and Building Trust",
+    "snippet": "consent is a mutual agreement to engage in sexual activity . It should always be clear, voluntary, and communicated without pressure,",
+    "host_name": "rainn.org",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://en.wikipedia.org/wiki/Consent",
+    "name": "Consent",
+    "snippet": "Consent occurs when one person voluntarily agrees to the proposal or desires of another. It is a term of common speech, with specific definitions used in ... Read more",
+    "host_name": "en.wikipedia.org",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://care.ucr.edu/education/what-is-consent",
+    "name": "What Is Consent? - UCR CARE Program - UC Riverside",
+    "snippet": "Consent can be given and withdrawn at any point , regardless of the nature of the relationship. Once consent is withdrawn, any activity must stop immediately. Read more",
+    "host_name": "care.ucr.edu",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.merriam-webster.com/dictionary/consent",
+    "name": "CONSENT Definition & Meaning",
+    "snippet": "3 days ago — The meaning of CONSENT is to give assent or approval : agree. agreement as to action or opinion specifically : voluntary agreement by a people ...",
+    "host_name": "www.merriam-webster.com",
+    "rank": 3,
+    "date": "Oct 10, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://ico.org.uk/for-organisations/lawful-basis",
+    "name": "Consent",
+    "snippet": "This guidance discusses consent in detail. DPOs and those with specific data protection responsibilities in larger organisations are likely to find it useful.",
+    "host_name": "ico.org.uk",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.law.cornell.edu/Wex",
+    "name": "consent | Wex | US Law | LII / Legal Information Institute",
+    "snippet": "Consent means that a person voluntarily and willfully agrees in response to another person's proposition. The person who consents must possess sufficient ...",
+    "host_name": "www.law.cornell.edu",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://hl7.org/fhir/consent",
+    "name": "Consent - FHIR v4.0.1",
+    "snippet": "The purpose of this Resource is to be used to express a Consent regarding Healthcare. as a legal record of a patient's",
+    "host_name": "hl7.org",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.thehotline.org/resources/consent",
+    "name": "Healthy Relationship Needs - Consent - The Hotline",
+    "snippet": "Consent is an ongoing mutual agreement between partners about what they do or don't want to do. Consent is an important part of relationships.",
+    "host_name": "www.thehotline.org",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  }
+]

@@ -1,0 +1,83 @@
+[
+  {
+    "url": "https://razorpay.com/docs/developer-tools/integrations/magic-checkout",
+    "name": "Magic Checkout Integration Guide",
+    "snippet": "Complete end-to-end guide to integrate Razorpay Magic Checkout . Set up promotions and shipping APIs, accept COD, verify payments and go live safely.",
+    "host_name": "razorpay.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://webkul.com/blog/magento2-razorpay-magic-checkout-guide",
+    "name": "Magento 2 Razorpay Magic Checkout for Fast Payments",
+    "snippet": "This module supports multiple payment methods. It also provides QuickBuy, autofill, coupon integration, webhook synchronization, and online refund management. Read more",
+    "host_name": "webkul.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://razorpay.com/blog/upi-intent-vs-collect-success-rates",
+    "name": "UPI Intent vs Collect: Which Flow Actually Works Better in",
+    "snippet": "Apr 9, 2026 — Razorpay's checkout automatically detects the customer's device and serves UPI Intent on mobile , where installed UPI apps are triggered ... Read more",
+    "host_name": "razorpay.com",
+    "rank": 2,
+    "date": "Apr 9, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.linkedin.com/posts/saravana-sai_everyone-has-used-upi-stripe-or-razorpay-activity-7502967423696818176-hnoQ",
+    "name": "Breaking Down Payment System Architecture",
+    "snippet": "3. The request goes to a provider like Stripe, Razorpay , PayPal, or a bank. 4. The provider sends a webhook with the actual payment status. Read more",
+    "host_name": "www.linkedin.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://razorpay.com/blog/razorpay-one-click-checkout-2-0-magic",
+    "name": "Razorpay One-Click Checkout 2.0 | Magic Checkout",
+    "snippet": "Mar 11, 2026 — One-Click Checkout 2.0 unifies trust, conversion, COD control, payments, and recovery into one connected checkout system. Magic Checkout ...",
+    "host_name": "razorpay.com",
+    "rank": 4,
+    "date": "Mar 11, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://razorpay.com/docs/payments/magic-checkout/troubleshooting-faqs",
+    "name": "Troubleshooting & FAQs - Magic Checkout",
+    "snippet": "Log in to the Razorpay Dashboard and navigate to Account & Settings → Webhooks (under Website and app settings). · Select the relevant webhook URL. · On the ... Read more",
+    "host_name": "razorpay.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://apps.shopify.com/razorpay-checkout",
+    "name": "Razorpay COD & Magic Checkout",
+    "snippet": "Razorpay Magic is an embedded checkout for Shopify that works within Shopify's native checkout. Install in minutes. No developer needed.",
+    "host_name": "apps.shopify.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://razorpay.com/blog/mobile-optimized-checkout-flows",
+    "name": "Mobile Optimized Checkout Flows 2026",
+    "snippet": "Apr 24, 2026 — One,click checkout for returning customers: Magic Checkout condenses multiple form steps into a single confirmation , eliminating repetitive ...",
+    "host_name": "razorpay.com",
+    "rank": 7,
+    "date": "Apr 24, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/developersIndia/comments/1pj4qjq/approving_upi_mandate_directly_using_razorpay_upi",
+    "name": "Approving UPI Mandate directly using Razorpay (UPI Intent",
+    "snippet": "I have integrated razorpay and I am generating a checkout session and opening the payment url in a WebView and handling the subscription status ... Read more",
+    "host_name": "www.reddit.com",
+    "rank": 8,
+    "date": "",
+    "favicon": ""
+  }
+]

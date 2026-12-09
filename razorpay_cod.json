@@ -1,0 +1,83 @@
+[
+  {
+    "url": "https://razorpay.com/blog/device-fingerprinting-payments-india",
+    "name": "Device Fingerprinting for Payments: Your 2026 India Guide",
+    "snippet": "Apr 9, 2026 — Razorpay Thirdwatch is an AI-powered fraud detection engine purpose-built for Indian e-commerce. At its core, Thirdwatch leverages advanced ... Read more",
+    "host_name": "razorpay.com",
+    "rank": 0,
+    "date": "Apr 9, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/StartUpIndia/comments/1od3x24/getting_fake_cod_orders_help_me",
+    "name": "Getting Fake COD orders - help me! : r/StartUpIndia",
+    "snippet": "You can use razorpay magic checkout to sniff these fake orders. it lets you: force otp verification on checkout (kills most fake cod),. turn ... Read more",
+    "host_name": "www.reddit.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://razorpay.com/blog/built-in-payment-gateway-fraud-detection-india",
+    "name": "Built-In Payment Gateway Fraud Detection in India (2026)",
+    "snippet": "7 days ago — Razorpay Magic Checkout supports COD allow/block controls using specified customer and delivery attributes when COD Intelligence is enabled. A ... Read more",
+    "host_name": "razorpay.com",
+    "rank": 2,
+    "date": "Oct 8, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.facebook.com/cashfreepayments/videos/high-cod-orders-low-profit-margins-reduce-rto-prevent-fake-orders-and-cut-unnece/1133478486208604",
+    "name": "High COD orders. Low profit margins?  Reduce RTO, prevent",
+    "snippet": "Reduce RTO, prevent fake order s, and cut unnecessary shipping costs with OTP-based COD order verification and smart COD blocking. Help ...",
+    "host_name": "www.facebook.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://fixmystore.com/shopify-apps/compare/fraudguard-vs-otp-cod-order-verification",
+    "name": "FraudGuard vs OTP ‑ CoD Order Verification",
+    "snippet": "FraudGuard and OTP ‑ CoD Order Verification both aim to reduce fraud for Shopify merchants but tackle different aspects. FraudGuard focuses on comprehensive ... Read more",
+    "host_name": "fixmystore.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://restthecase.com/knowledge-bank/business-and-compliance/cod-fraud-fake-returns-chargebacks-protect-your-business",
+    "name": "How to Prevent E-Commerce Fraud & Fake Returns in India",
+    "snippet": "Sep 2, 2026 — Online sellers can mitigate financial losses from Cash on Delivery ( COD ) fraud , fake returns , and chargebacks by enforcing OTP order ... Read more",
+    "host_name": "restthecase.com",
+    "rank": 5,
+    "date": "Sep 2, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.bepragma.ai/blogs/ecommerce-fraud-prevention",
+    "name": "E-commerce Fraud Prevention: Best Practices for Indian",
+    "snippet": "Jul 17, 2025 — Verify customer details before processing an order . OTP verification , email verification , and phone number verification help confirm that the ... Read more",
+    "host_name": "www.bepragma.ai",
+    "rank": 6,
+    "date": "Jul 17, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://razorpay.com/blog/cash-on-delivery",
+    "name": "Cash on Delivery in India: Benefits, Risks & RTO Tips",
+    "snippet": "Mar 23, 2022 — Razorpay provides e-commerce stores with RTO protection on all Magic Checkout fulfilled orders. Razorpay wants E-commerce businesses to incur ... Read more",
+    "host_name": "razorpay.com",
+    "rank": 7,
+    "date": "Mar 23, 2022",
+    "favicon": ""
+  },
+  {
+    "url": "https://metaport.in/cod-fraud-detection-prevention-ecommerce",
+    "name": "COD Fraud in Ecommerce: Detect Fake Orders & Stop RTO",
+    "snippet": "Jul 23, 2026 — Learn how to detect COD fraud , spot fake orders, and block serial RTO abusers with proven verification, risk scoring, and prevention tactics ...",
+    "host_name": "metaport.in",
+    "rank": 8,
+    "date": "Jul 23, 2026",
+    "favicon": ""
+  }
+]

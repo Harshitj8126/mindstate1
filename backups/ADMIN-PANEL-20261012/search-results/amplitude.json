@@ -1,0 +1,47 @@
+[
+  {
+    "url": "https://prb.aps.org",
+    "name": "Physical Review B",
+    "snippet": "Physical Review B presents a special Collection. Here, the authors introduce a unified experimental protocol that exchanges current and voltage directions to ...",
+    "host_name": "prb.aps.org",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.bcorporation.net",
+    "name": "B Corp",
+    "snippet": "B Lab is the global nonprofit behind Certified B Corporations, a community of businesses that meet verified social, environmental, and governance standards. Read more",
+    "host_name": "www.bcorporation.net",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.who.int/Newsroom/Fact%20sheets/Detail",
+    "name": "Hepatitis B",
+    "snippet": "Jul 28, 2026 — WHO recommends that all blood donations be tested for hepatitis B to ensure blood safety and avoid accidental transmission.",
+    "host_name": "www.who.int",
+    "rank": 2,
+    "date": "Jul 28, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.nccn.org/professionals/physician_gls",
+    "name": "b-cell.pdf",
+    "snippet": "No information is available for this page. Learn why",
+    "host_name": "www.nccn.org",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://pubs.acs.org/journal/jpcbfk",
+    "name": "The Journal of Physical Chemistry B | ACS Publications",
+    "snippet": "The Journal of Physical Chemistry B reports experimental , theoretical and computational research articles in biophysics, biomaterials, liquids, and soft matter. Read more",
+    "host_name": "pubs.acs.org",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  }
+]

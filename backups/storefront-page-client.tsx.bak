@@ -1,0 +1,849 @@
+"use client"
+
+import { useEffect, useMemo, useState } from "react"
+import {
+  Store, Phone, MessageSquare, MapPin, Clock, Eye, Search,
+  Send, ImageIcon, ChevronRight, CheckCircle2,
+  Sparkles, Tag,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Badge } from "@/components/ui/badge"
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from "@/components/ui/dialog"
+import { toast } from "sonner"
+import { cn } from "@/lib/utils"
+
+// ─── Public types (mirror of the server page types) ──────────────────────────
+export interface PublicListing {
+  id: string
+  title: string
+  description: string | null
+  category: string | null
+  price: number
+  currency: string
+  unit: string | null
+  images: string | null
+  tags: string | null
+  viewCount: number
+  inquiryCount: number
+}
+
+export interface PublicStorefront {
+  id: string
+  slug: string
+  name: string
+  tagline: string | null
+  about: string | null
+  heroImage: string | null
+  logo: string | null
+  address: string | null
+  city: string | null
+  phone: string | null
+  hours: string | null
+  viewCount: number
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function parseImages(raw: string | null): string[] {
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed.filter((u) => typeof u === "string")
+  } catch {}
+  return raw.split(",").map((s) => s.trim()).filter(Boolean)
+}
+
+function parseTags(raw: string | null): string[] {
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) return parsed.filter((t) => typeof t === "string")
+  } catch {}
+  return raw.split(",").map((s) => s.trim()).filter(Boolean)
+}
+
+function formatPrice(price: number, currency = "INR"): string {
+  const symbol = currency === "INR" ? "₹" : currency === "USD" ? "$" : `${currency} `
+  return `${symbol}${Number(price || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
+}
+
+function sanitizePhone(phone: string): string {
+  return phone.replace(/[^0-9]/g, "")
+}
+
+// ─── Main client component ────────────────────────────────────────────────────
+export function StorefrontPageClient({
+  storefront,
+  listings,
+}: {
+  storefront: PublicStorefront
+  listings: PublicListing[]
+}) {
+  const [search, setSearch] = useState("")
+  const [selectedCategory, setSelectedCategory] = useState<string>("all")
+  const [inquiryTarget, setInquiryTarget] = useState<PublicListing | null>(null)
+  const [cart, setCart] = useState<Record<string, number>>({}) // listingId → quantity
+  const [detailListing, setDetailListing] = useState<PublicListing | null>(null)
+
+  // Bump the storefront view counter once on first mount.
+  useEffect(() => {
+    fetch(`/api/v1/public/asset/storefront/${storefront.slug}`, {
+      method: "GET",
+    }).catch(() => {})
+  }, [])
+
+  // Categories derived from listings (for the filter pills)
+  const categories = useMemo(() => {
+    const set = new Set<string>()
+    listings.forEach((l) => {
+      if (l.category) set.add(l.category)
+    })
+    return Array.from(set).sort()
+  }, [listings])
+
+  const filteredListings = useMemo(() => {
+    let items = listings
+    if (selectedCategory !== "all") {
+      items = items.filter((l) => l.category === selectedCategory)
+    }
+    const q = search.trim().toLowerCase()
+    if (q) {
+      items = items.filter((l) =>
+        l.title.toLowerCase().includes(q) ||
+        (l.description || "").toLowerCase().includes(q) ||
+        (l.category || "").toLowerCase().includes(q),
+      )
+    }
+    return items
+  }, [listings, search, selectedCategory])
+
+  const phone = storefront.phone ? sanitizePhone(storefront.phone) : null
+
+  const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0)
+
+  const addToCart = (listingId: string) => {
+    setCart((prev) => ({ ...prev, [listingId]: (prev[listingId] || 0) + 1 }))
+  }
+  const removeFromCart = (listingId: string) => {
+    setCart((prev) => {
+      const newCart = { ...prev }
+      const current = newCart[listingId] || 0
+      if (current <= 1) {
+        delete newCart[listingId]
+      } else {
+        newCart[listingId] = current - 1
+      }
+      return newCart
+    })
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-background via-background to-brand/5">
+      {/* ─── Hero / header ─────────────────────────────────────────────────── */}
+      <header className="relative">
+        {storefront.heroImage ? (
+          <div className="relative h-48 sm:h-64 md:h-80 w-full overflow-hidden">
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${storefront.heroImage})` }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/20 to-black/60" />
+          </div>
+        ) : (
+          <div className="h-32 sm:h-40 bg-gradient-to-br from-brand/30 via-brand-muted/40 to-background" />
+        )}
+
+        {/* Header content (overlaid on top of hero) */}
+        <div className="relative container mx-auto max-w-6xl px-4 -mt-16 sm:-mt-20">
+          <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
+            <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-white dark:bg-secondary border-4 border-background shadow-lg shrink-0 flex items-center justify-center -ml-1">
+              {storefront.logo ? (
+                <img
+                  src={storefront.logo}
+                  alt={`${storefront.name} logo`}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Store className="w-10 h-10 sm:w-14 sm:h-14 text-brand" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0 pb-2">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground drop-shadow-sm">
+                {storefront.name}
+              </h1>
+              {storefront.tagline && (
+                <p className="text-sm sm:text-base text-muted-foreground mt-1 line-clamp-2">
+                  {storefront.tagline}
+                </p>
+              )}
+            </div>
+            <div className="hidden sm:flex flex-col items-end gap-2 pb-2">
+              <Badge className="bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700">
+                <Sparkles className="w-3 h-3 mr-1" /> Verified
+              </Badge>
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Eye className="w-3.5 h-3.5" />
+                {storefront.viewCount.toLocaleString("en-IN")} views
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* ─── Contact / info bar ────────────────────────────────────────────── */}
+      <section className="container mx-auto max-w-6xl px-4 mt-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <InfoTile
+            icon={<MapPin className="w-4 h-4" />}
+            label="Address"
+            value={
+              [storefront.address, storefront.city].filter(Boolean).join(", ") || "—"
+            }
+          />
+          <InfoTile
+            icon={<Phone className="w-4 h-4" />}
+            label="Phone"
+            value={storefront.phone || "—"}
+            href={phone ? `tel:${phone}` : undefined}
+          />
+          <InfoTile
+            icon={<Clock className="w-4 h-4" />}
+            label="Hours"
+            value={storefront.hours || "—"}
+          />
+          <InfoTile
+            icon={<MessageSquare className="w-4 h-4" />}
+            label="WhatsApp"
+            value={phone ? "Chat with us" : "—"}
+            href={phone ? `https://wa.me/${phone}` : undefined}
+            external
+          />
+        </div>
+
+        {/* About */}
+        {storefront.about && (
+          <div className="mt-6 rounded-xl border bg-card p-4 sm:p-6">
+            <h2 className="text-base sm:text-lg font-semibold mb-2 flex items-center gap-2">
+              <Store className="w-4 h-4 text-brand" /> About {storefront.name}
+            </h2>
+            <p className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
+              {storefront.about}
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* ─── Listings ──────────────────────────────────────────────────────── */}
+      <main className="container mx-auto max-w-6xl px-4 mt-8 pb-20">
+        <div className="flex flex-col gap-4 mb-6">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <h2 className="text-xl sm:text-2xl font-semibold flex items-center gap-2">
+              <Tag className="w-5 h-5 text-brand" /> Products &amp; Services
+              <span className="text-sm font-normal text-muted-foreground">
+                ({listings.length})
+              </span>
+            </h2>
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search listings…"
+                className="pl-9"
+                aria-label="Search listings"
+              />
+            </div>
+          </div>
+
+          {/* Category filter pills */}
+          {categories.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              <CategoryPill
+                active={selectedCategory === "all"}
+                onClick={() => setSelectedCategory("all")}
+                label="All"
+              />
+              {categories.map((cat) => (
+                <CategoryPill
+                  key={cat}
+                  active={selectedCategory === cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  label={cat}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ─── Cart badge in header ─────────────────────────────────────────── */}
+        {cartCount > 0 && (
+          <div className="absolute top-3 right-3 z-20">
+            <Badge className="bg-brand text-brand-foreground px-2.5 py-1 text-sm font-medium shadow-lg">
+              🛒 {cartCount}
+            </Badge>
+          </div>
+        )}
+
+        {filteredListings.length === 0 ? (
+          <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
+            {listings.length === 0 ? (
+              <>
+                <Store className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                <p className="font-medium">No listings available yet</p>
+                <p className="text-sm mt-1">Check back soon — {storefront.name} is adding new products.</p>
+              </>
+            ) : (
+              <p className="text-sm">No listings match your search.</p>
+            )}
+          </div>
+        ) : (
+          // ─── Mobile-first product grid: 2 columns on mobile, 3-4 on desktop ──
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            {filteredListings.map((listing) => (
+              <ListingCard
+                key={listing.id}
+                listing={listing}
+                storefrontPhone={phone}
+                onInquire={() => setInquiryTarget(listing)}
+                onView={() => setDetailListing(listing)}
+                inCart={!!cart[listing.id]}
+                onAddToCart={() => addToCart(listing.id)}
+              />
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* ─── Sticky bottom bar: View Cart ─────────────────────────────────────── */}
+      {cartCount > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 z-30 bg-background/95 backdrop-blur-md border-t shadow-lg">
+          <div className="container mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
+            <div className="text-sm font-medium">
+              🛒 {cartCount} item{cartCount > 1 ? "s" : ""} in cart
+            </div>
+            <button
+              onClick={async () => {
+                // ─── ASSET Storefront Checkout (Phase 4) ──────────────────────
+                // Convert the cart to a checkout request → POST to /api/v1/kirana/checkout
+                // with source="asset_order" → create Razorpay payment → redirect
+                try {
+                  // Build the checkout items from the cart
+                  const cartItems = Object.entries(cart).map(([listingId, qty]) => {
+                    const listing = listings.find((l) => l.id === listingId)
+                    return {
+                      productId: (listing as any)?.sourceId || listingId,
+                      name: listing?.title || "Product",
+                      quantity: qty,
+                      unitPrice: listing?.price || 0,
+                      unitOfMeasure: listing?.unit || "pcs",
+                      gstRate: 0,
+                    }
+                  })
+
+                  const totalAmount = cartItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+
+                  // 1. Create the bill via /api/v1/kirana/checkout
+                  const checkoutRes = await fetch("/api/v1/kirana/checkout", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Accept: "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({
+                      source: "asset_order",
+                      customerName: "ASSET Customer",
+                      items: cartItems,
+                      paymentMethod: "upi",
+                    }),
+                  })
+                  const checkoutData = await checkoutRes.json()
+
+                  if (checkoutData.error) {
+                    alert("Checkout failed: " + checkoutData.error)
+                    return
+                  }
+
+                  // 2. If there's a Razorpay payment URL, redirect to it
+                  if (checkoutData.paymentUrl) {
+                    window.location.href = checkoutData.paymentUrl
+                  } else {
+                    // Dev mode — simulate success
+                    alert(`✅ Order confirmed! Invoice ${checkoutData.invoiceNumber} for ₹${checkoutData.grandTotal}. Payment link will be sent to your WhatsApp.`)
+                    setCart({})
+                  }
+                } catch (err: any) {
+                  alert("Checkout error: " + (err?.message || "Unknown error"))
+                }
+              }}
+              className="px-4 py-2 rounded-lg bg-brand text-brand-foreground text-sm font-medium hover:bg-brand/90 transition min-h-[44px]"
+            >
+              View Cart →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ─── Product detail bottom sheet (mobile-first) ──────────────────────── */}
+      {detailListing && (
+        <ProductDetailSheet
+          listing={detailListing}
+          onClose={() => setDetailListing(null)}
+          onAddToCart={() => {
+            addToCart(detailListing.id)
+            setDetailListing(null)
+          }}
+        />
+      )}
+
+      {/* ─── Footer ─────────────────────────────────────────────────────────── */}
+      <footer className="border-t bg-card mt-10">
+        <div className="container mx-auto max-w-6xl px-4 py-8">
+          <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+            <div>
+              <div className="font-semibold text-base">{storefront.name}</div>
+              {storefront.address && (
+                <p className="text-sm text-muted-foreground mt-1 max-w-md">
+                  {storefront.address}
+                  {storefront.city ? `, ${storefront.city}` : ""}
+                </p>
+              )}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              Powered by{" "}
+              <span className="font-medium text-foreground inline-flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-brand" /> MindStack <span className="text-brand">AI</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* ─── Inquiry dialog ─────────────────────────────────────────────────── */}
+      <InquiryDialog
+        listing={inquiryTarget}
+        storefrontName={storefront.name}
+        open={!!inquiryTarget}
+        onOpenChange={(o) => { if (!o) setInquiryTarget(null) }}
+      />
+    </div>
+  )
+}
+
+// ─── InfoTile ──────────────────────────────────────────────────────────────────
+function InfoTile({
+  icon, label, value, href, external,
+}: {
+  icon: React.ReactNode
+  label: string
+  value: string
+  href?: string
+  external?: boolean
+}) {
+  const content = (
+    <div className="flex items-start gap-2.5 p-3 rounded-lg border bg-card">
+      <div className="w-8 h-8 rounded-md bg-brand/10 text-brand flex items-center justify-center shrink-0">
+        {icon}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
+        <div className="text-sm font-medium truncate">{value}</div>
+      </div>
+      {href && (
+        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0 self-center" />
+      )}
+    </div>
+  )
+  if (!href) return content
+  return (
+    <a
+      href={href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      className="block hover:border-brand/50 transition-colors"
+    >
+      {content}
+    </a>
+  )
+}
+
+// ─── CategoryPill ──────────────────────────────────────────────────────────────
+function CategoryPill({
+  active, onClick, label,
+}: { active: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors min-h-[32px]",
+        active
+          ? "bg-brand text-brand-foreground border-brand"
+          : "bg-card text-muted-foreground border-border hover:bg-accent hover:text-foreground",
+      )}
+    >
+      {label}
+    </button>
+  )
+}
+
+// ─── ListingCard (mobile-first) ──────────────────────────────────────────────
+function ListingCard({
+  listing, storefrontPhone, onInquire, onView, inCart, onAddToCart,
+}: {
+  listing: PublicListing
+  storefrontPhone: string | null
+  onInquire: () => void
+  onView: () => void
+  inCart: boolean
+  onAddToCart: () => void
+}) {
+  // Use the resolved imageUrl from the API (falls back to images array)
+  const images = parseImages(listing.images)
+  const mainImage = (listing as any).imageUrl || images[0]
+  const tags = parseTags(listing.tags)
+
+  return (
+    <article
+      className="flex flex-col rounded-xl border bg-card overflow-hidden hover:shadow-md transition-shadow group cursor-pointer"
+      onClick={onView}
+    >
+      {/* Image — aspect-square on mobile (2-col grid), 4/3 on desktop */}
+      <div className="relative aspect-square sm:aspect-[4/3] bg-secondary overflow-hidden">
+        {mainImage ? (
+          <img
+            src={mainImage}
+            alt={listing.title}
+            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-secondary to-brand/10">
+            <span className="text-3xl font-bold text-muted-foreground/30">
+              {listing.title.charAt(0).toUpperCase()}
+            </span>
+          </div>
+        )}
+        {listing.category && (
+          <Badge
+            variant="outline"
+            className="absolute top-1.5 left-1.5 bg-background/90 backdrop-blur-sm font-normal text-[10px] px-1.5 py-0.5"
+          >
+            {listing.category}
+          </Badge>
+        )}
+        {inCart && (
+          <Badge className="absolute top-1.5 right-1.5 bg-brand text-brand-foreground text-[10px] px-1.5 py-0.5">
+            ✓ In Cart
+          </Badge>
+        )}
+      </div>
+
+      {/* Body — compact on mobile */}
+      <div className="flex flex-col flex-1 p-2.5 sm:p-4 gap-1.5">
+        <h3 className="font-medium text-xs sm:text-sm leading-snug line-clamp-2">
+          {listing.title}
+        </h3>
+        {listing.description && (
+          <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-1 hidden sm:block">
+            {listing.description}
+          </p>
+        )}
+
+        <div className="flex items-baseline gap-1 mt-0.5">
+          <span className="text-base sm:text-lg font-semibold text-foreground">
+            {formatPrice(listing.price, listing.currency)}
+          </span>
+          {listing.unit && (
+            <span className="text-[10px] sm:text-xs text-muted-foreground">/{listing.unit}</span>
+          )}
+        </div>
+
+        {/* Actions — mobile: compact buttons; desktop: side by side */}
+        <div className="flex gap-1.5 mt-1.5">
+          <button
+            onClick={(e) => { e.stopPropagation(); onAddToCart() }}
+            className="flex-1 px-2 py-2 rounded-lg bg-brand text-brand-foreground text-xs font-medium hover:bg-brand/90 transition min-h-[36px] flex items-center justify-center gap-1"
+          >
+            {inCart ? "+1" : "Add to Cart"}
+          </button>
+          <button
+            onClick={(e) => { e.stopPropagation(); onView() }}
+            className="px-2 py-2 rounded-lg border text-xs font-medium hover:bg-accent transition min-h-[36px] min-w-[44px] flex items-center justify-center"
+          >
+            View
+          </button>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+// ─── ProductDetailSheet (mobile bottom sheet) ────────────────────────────────
+function ProductDetailSheet({
+  listing, onClose, onAddToCart,
+}: {
+  listing: PublicListing
+  onClose: () => void
+  onAddToCart: () => void
+}) {
+  const images = parseImages(listing.images)
+  const mainImage = (listing as any).imageUrl || images[0]
+  const tags = parseTags(listing.tags)
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" onClick={onClose}>
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+      {/* Sheet — bottom on mobile, centered on desktop */}
+      <div
+        className="relative bg-background rounded-t-2xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md max-h-[85vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Drag handle (mobile) */}
+        <div className="sm:hidden flex justify-center pt-2 pb-1">
+          <div className="w-10 h-1.5 rounded-full bg-muted" />
+        </div>
+
+        {/* Image */}
+        <div className="relative w-full aspect-square bg-secondary overflow-hidden rounded-t-2xl sm:rounded-t-2xl">
+          {mainImage ? (
+            <img src={mainImage} alt={listing.title} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-secondary to-brand/10">
+              <span className="text-5xl font-bold text-muted-foreground/30">
+                {listing.title.charAt(0).toUpperCase()}
+              </span>
+            </div>
+          )}
+          <button
+            onClick={onClose}
+            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-background/80 backdrop-blur flex items-center justify-center text-lg font-bold"
+          >×</button>
+        </div>
+
+        {/* Details */}
+        <div className="p-4 space-y-3">
+          <div>
+            {listing.category && (
+              <Badge variant="outline" className="mb-2 text-xs">{listing.category}</Badge>
+            )}
+            <h2 className="text-xl font-bold">{listing.title}</h2>
+            {listing.description && (
+              <p className="text-sm text-muted-foreground mt-1">{listing.description}</p>
+            )}
+          </div>
+
+          <div className="flex items-baseline gap-1">
+            <span className="text-2xl font-bold text-foreground">
+              {formatPrice(listing.price, listing.currency)}
+            </span>
+            {listing.unit && (
+              <span className="text-sm text-muted-foreground">/ {listing.unit}</span>
+            )}
+          </div>
+
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {tags.map((t) => (
+                <span key={t} className="text-xs px-2 py-1 rounded bg-secondary text-secondary-foreground">
+                  {t}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {listing.viewCount} views</span>
+            <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" /> {listing.inquiryCount} inquiries</span>
+          </div>
+
+          {/* Add to Cart button — 44px touch target */}
+          <button
+            onClick={onAddToCart}
+            className="w-full py-3 rounded-xl bg-brand text-brand-foreground font-medium hover:bg-brand/90 transition min-h-[44px] flex items-center justify-center gap-2"
+          >
+            🛒 Add to Cart
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── InquiryDialog ─────────────────────────────────────────────────────────────
+function InquiryDialog({
+  listing, storefrontName, open, onOpenChange,
+}: {
+  listing: PublicListing | null
+  storefrontName: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const [form, setForm] = useState({
+    customerName: "", customerPhone: "", customerEmail: "", message: "",
+  })
+  const [submitting, setSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+
+  useEffect(() => {
+    if (open) {
+      setForm({ customerName: "", customerPhone: "", customerEmail: "", message: "" })
+      setSubmitted(false)
+    }
+  }, [open])
+
+  const handleSubmit = async () => {
+    if (!listing) return
+    if (!form.customerName.trim()) {
+      toast.error("Please enter your name")
+      return
+    }
+    if (!form.customerPhone.trim() && !form.customerEmail.trim()) {
+      toast.error("Please provide your phone or email so we can respond")
+      return
+    }
+    setSubmitting(true)
+    try {
+      const res = await fetch("/api/v1/public/asset/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          listingId: listing.id,
+          customerName: form.customerName.trim(),
+          customerPhone: form.customerPhone.trim() || null,
+          customerEmail: form.customerEmail.trim() || null,
+          message: form.message.trim() || null,
+          inquiryType: "message",
+        }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || `Server returned ${res.status}`)
+      }
+      setSubmitted(true)
+      toast.success("Inquiry sent! The business will get back to you shortly.")
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send inquiry")
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            {submitted ? (
+              <><CheckCircle2 className="w-5 h-5 text-emerald-600" /> Inquiry sent!</>
+            ) : (
+              <><Send className="w-4 h-4 text-brand" /> Inquire about this listing</>
+            )}
+          </DialogTitle>
+          <DialogDescription>
+            {submitted
+              ? `${storefrontName} will reach out to you shortly. Thank you for your interest.`
+              : <>Send a message to <span className="font-medium text-foreground">{storefrontName}</span> about <span className="font-medium text-foreground">{listing?.title}</span>.</>
+            }
+          </DialogDescription>
+        </DialogHeader>
+
+        {submitted ? (
+          <div className="py-6 flex flex-col items-center text-center">
+            <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 flex items-center justify-center mb-3">
+              <CheckCircle2 className="w-7 h-7" />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Your inquiry has been recorded. The business owner will be notified.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3 py-2">
+            {listing && (
+              <div className="rounded-md border bg-secondary/30 p-3 text-sm">
+                <div className="font-medium">{listing.title}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  {formatPrice(listing.price, listing.currency)}
+                  {listing.unit ? ` / ${listing.unit}` : ""}
+                  {listing.category ? ` · ${listing.category}` : ""}
+                </div>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="inq-name">Your name <span className="text-red-500">*</span></Label>
+              <Input
+                id="inq-name"
+                value={form.customerName}
+                onChange={(e) => setForm({ ...form, customerName: e.target.value })}
+                placeholder="Aman Verma"
+                maxLength={120}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="inq-phone">Phone</Label>
+                <Input
+                  id="inq-phone"
+                  type="tel"
+                  value={form.customerPhone}
+                  onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
+                  placeholder="+91 90000 00000"
+                  maxLength={40}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="inq-email">Email</Label>
+                <Input
+                  id="inq-email"
+                  type="email"
+                  value={form.customerEmail}
+                  onChange={(e) => setForm({ ...form, customerEmail: e.target.value })}
+                  placeholder="you@example.com"
+                  maxLength={160}
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="inq-msg">Message</Label>
+              <Textarea
+                id="inq-msg"
+                rows={3}
+                value={form.message}
+                onChange={(e) => setForm({ ...form, message: e.target.value })}
+                placeholder={`Hi, I'm interested in "${listing?.title || ""}". Please share more details.`}
+                maxLength={5000}
+              />
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Your details are shared directly with {storefrontName}. We don&apos;t store or sell your data.
+            </p>
+          </div>
+        )}
+
+        <DialogFooter className="gap-2">
+          {!submitted && (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button
+                onClick={handleSubmit}
+                disabled={submitting}
+                className="bg-brand hover:bg-brand/90 text-brand-foreground"
+              >
+                {submitting ? (
+                  <>Sending…</>
+                ) : (
+                  <><Send className="w-3.5 h-3.5 mr-1" /> Send inquiry</>
+                )}
+              </Button>
+            </>
+          )}
+          {submitted && (
+            <Button onClick={() => onOpenChange(false)}>Close</Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

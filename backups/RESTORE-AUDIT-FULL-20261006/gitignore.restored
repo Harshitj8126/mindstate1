@@ -1,0 +1,71 @@
+node_modules/
+.next/
+out/
+build/
+dev.log
+server.log
+*.log
+.env.local
+.env.*.local
+tool-results/
+# NOTE: "upload/" was causing the documents/upload route to be deleted!
+# The .gitignore pattern "upload/" matches ANY directory named "upload" including
+# src/app/api/v1/documents/upload/ — which is the API route for file uploads!
+# We only want to ignore the user-uploaded files in /home/z/my-project/upload/
+# So we use the absolute path pattern instead:
+/upload/
+# Ignore docs/ working notes but ship the Firebase setup guide that
+# auth-view.tsx toasts point users to. Using `docs/*` (not `docs/`)
+# because git can't re-include a file whose parent dir is excluded.
+docs/*
+!docs/FIREBASE-SETUP.md
+download/
+# Ignore tests/ working scratch directory BUT explicitly track our committed
+# phase test files. Without these `!` exceptions, the `tests/` rule silently
+# drops every new *.test.ts file when we run `git add -A`, which has caused
+# real data loss (e.g. tests/phase3-elec-premium.test.ts was wiped in a
+# previous session because it was never tracked).
+#
+# IMPORTANT: we use `tests/*` (not `tests/`) so git still traverses the
+# directory — otherwise the `!` re-includes below would have no effect
+# (git cannot re-include a file whose parent dir is excluded).
+tests/*
+!tests/phase1-elec-erp.test.ts
+!tests/phase1-msme-erp.test.ts
+!tests/phase2-elec-ai.test.ts
+!tests/phase2-msme-growth.test.ts
+!tests/phase3-msme-premium.test.ts
+!tests/phase3-elec-premium.test.ts
+!tests/phase1-asset-consumer.test.ts
+!tests/phase2-promote.test.ts
+!tests/phase3-paid-promo.test.ts
+!tests/phase4-polish.test.ts
+!tests/phase1-pharmacy-erp.test.ts
+!tests/phase2-pharmacy-growth.test.ts
+!tests/python-runtime-build.sh
+!tests/python-runtime-container.sh
+skills/
+mini-services/*
+# Exception: track the ml-inference + delivery-realtime + clinic-realtime
+# mini-service source files (NOT their node_modules), because they're part
+# of the production architecture. Without these re-includes, the .gitignore
+# rule silently drops the mini-service source on `git add -A`, leading to
+# data loss when workspaces restart (this is how clinic-realtime was lost
+# in the first place — restored via RESTORE-AUDIT-FULL-20261006).
+# IMPORTANT: we use `mini-services/*` (not `mini-services/`) so git still
+# traverses the directory — otherwise the `!` re-includes below would have
+# no effect (git cannot re-include a file whose parent dir is excluded).
+!mini-services/ml-inference/
+!mini-services/ml-inference/index.ts
+!mini-services/ml-inference/package.json
+!mini-services/ml-inference/bun.lock
+!mini-services/delivery-realtime/
+!mini-services/delivery-realtime/index.ts
+!mini-services/delivery-realtime/package.json
+!mini-services/delivery-realtime/.env
+!mini-services/delivery-realtime/prisma/
+!mini-services/delivery-realtime/prisma/schema.prisma
+!mini-services/clinic-realtime/
+!mini-services/clinic-realtime/index.ts
+!mini-services/clinic-realtime/package.json
+agent-ctx/

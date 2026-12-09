@@ -1,0 +1,45 @@
+=== Codebase Inventory Snapshot ===
+
+Total Prisma models: 352
+  - Elec*: 43 (Phase 1 + 2 + 3)
+  - Msme*: 41 (Phase 1 + 2 + 3)
+  - Salon*: 30
+  - Med*: 21 (Pharmacy)
+  - Clinic*: 11 (Clinic appointment booking)
+  - Rest*: 23 (Restaurant)
+  - Crm*: 35 (Real Estate)
+  - Travel*: 2
+  - Auto*: 3
+  - Asset*: 14
+  - (others: Tenant, User, UniversalInvoice, etc.)
+
+Per-vertical lib file counts:
+  - kirana: 32 (kirana-*.ts files)
+  - salon: 9
+  - real-estate: 7 (real-estate-*.ts files)
+  - restaurant-erp: 23
+  - pharmacy-erp: 19
+  - msme-erp: 36
+  - elec-erp: 37
+
+Per-vertical API route folder counts (route.ts files):
+  - kirana: 76
+  - salon: 48
+  - restaurant: 89
+  - retail: 3
+  - medical: 8
+  - pharmacy: 53
+  - msme: 158
+  - electronics: 237 (Phase 1 + 2 + 3)
+  - clinic: 39
+  - coaching: 7 (legacy — removed but still tracked)
+
+Dashboard tabs: 59 (including all verticals + admin/ai/etc tabs)
+
+Test files (now properly tracked in git):
+  - tests/phase1-elec-erp.test.ts
+  - tests/phase2-elec-ai.test.ts
+  - tests/phase3-elec-premium.test.ts (RESTORED)
+  - tests/phase1-msme-erp.test.ts
+  - tests/phase2-msme-growth.test.ts
+  - tests/phase3-msme-premium.test.ts

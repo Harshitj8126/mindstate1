@@ -1,0 +1,20 @@
+[
+  {
+    "url": "https://apps.apple.com",
+    "name": "Notion: Notes, Tasks, AI - App Store - Apple",
+    "snippet": "Notion is an AI-powered all-in-one workspace that helps individuals and teams write notes, manage tasks, organize projects, and collaborate in one place. Read more",
+    "host_name": "apps.apple.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://play.google.com/store/apps/details?id=notion.id&hl=en_US",
+    "name": "Notion: AI Workspace - Apps on Google Play",
+    "snippet": "Notion is the connected workspace where teams and AI think together. Notion lets you capture knowledge, find answers, and automate repetitive tasks",
+    "host_name": "play.google.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  }
+]

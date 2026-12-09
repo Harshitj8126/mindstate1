@@ -1,0 +1,47 @@
+[
+  {
+    "url": "https://docs.stripe.com",
+    "name": "Authentication | Stripe API Reference",
+    "snippet": "Using a restricted API key with only a subset of API permissions limits the damage a bad actor could cause if they obtained the key. In both test mode and live ... Read more",
+    "host_name": "docs.stripe.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://support.stripe.com",
+    "name": "Why does my API key have limited access?",
+    "snippet": "If you need to use one of the restricted endpoints, restore your key's full access directly from the Dashboard . See how to restore an API key's access. Read more",
+    "host_name": "support.stripe.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.paidmembershipspro.com",
+    "name": "How to Switch Between Stripe Connect and Restricted API",
+    "snippet": "Jul 7, 2026 — Log in to your Stripe Dashboard and navigate to Developers > API keys. Locate the “Restricted keys” section and click the Create restricted key ...",
+    "host_name": "www.paidmembershipspro.com",
+    "rank": 2,
+    "date": "Jul 7, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://help.volusion.com",
+    "name": "Stripe: How to obtain Restricted Access Key (RAK)",
+    "snippet": "Login to your Stripe dashboard and visit the API keys area (dashboard.stripe.com/apikeys) Select the \"+ Create restricted key\" button .",
+    "host_name": "help.volusion.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://github.com",
+    "name": "Allow use with a restricted Stripe API key · Issue #634",
+    "snippet": "May 4, 2018 — This is a restricted API key, but the required permissions are not available for use by restricted keys . I would first like to know what ... Read more",
+    "host_name": "github.com",
+    "rank": 4,
+    "date": "May 4, 2018",
+    "favicon": ""
+  }
+]

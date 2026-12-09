@@ -1,0 +1,26 @@
+{
+  "code": 200,
+  "data": {
+    "description": "",
+    "html": "<html><head><meta name=\"color-scheme\" content=\"light dark\"></head><body><pre style=\"word-wrap: break-word; white-space: pre-wrap;\">---\ntitle: Admin\ndescription: \"Administer your Amplitude organization by managing users, permissions, single sign-on, billing, and API access.\"\nproduct: general\nlang: en\ntoken_estimate: 829\n---\n# Admin\n\n> For AI agents: a documentation index is available at [/docs/llms.txt](/docs/llms.txt). Append `.md` to any page URL for markdown, or send `Accept: text/markdown`.\n\nAdminister your Amplitude organization by managing users, permissions, single sign-on, billing, and API access. Use the admin area to invite and deactivate users, set role-based permissions, configure SSO and SCIM, rotate API keys, track MTU usage, and review the audit log.\n\n**Outcome:** [Get the right people in, fast](https://amplitude.com/docs/admin/account-management/manage-users)\n\nInvite, assign, and deactivate users so your team has the access they need and nothing more.\n\n**Outcome:** [Sign in with corporate credentials](https://amplitude.com/docs/admin/single-sign-on/sso)\n\nConnect Amplitude to your identity provider so users skip a password and IT keeps control.\n\n**Outcome:** [Match access to responsibility](https://amplitude.com/docs/admin/account-management/role-based-access-controls-rbac)\n\nUse role-based access controls to grant each user only the actions their job requires.\n\n**Outcome:** [Stay ahead of your plan](https://amplitude.com/docs/admin/billing-use/mtu-guide)\n\nWatch MTU and usage trends so renewal and overage conversations never come as a surprise.\n\n**Outcome:** [Know who changed what](https://amplitude.com/docs/admin/audit-log)\n\nUse the audit log to investigate incidents and prove compliance when auditors come knocking.\n\n**Outcome:** [Keep API keys safe and rotatable](https://amplitude.com/docs/admin/account-management/manage-your-api-keys-and-secret-keys)\n\nFind, rotate, and revoke the keys that authorize data ingestion and access before they leak.\n\n## Manage organization access\n\nStart with the account controls that define who has access to Amplitude and what each team can change.\n\n- [Manage users](https://amplitude.com/docs/admin/account-management/manage-users) to invite teammates, assign seats, and deactivate accounts.\n- [Manage organizations and projects](https://amplitude.com/docs/admin/account-management/manage-orgs-projects) to structure work across products, environments, and teams.\n- [Create permission groups](https://amplitude.com/docs/admin/account-management/manage-permission-groups) to reuse access patterns for groups of users.\n- [Review role-based access controls](https://amplitude.com/docs/admin/account-management/role-based-access-controls-rbac) to match permissions to each user's responsibilities.\n\n## Protect account operations\n\nUse security, billing, and audit tools to keep the organization aligned with internal requirements.\n\n- [Set up single sign-on](https://amplitude.com/docs/admin/single-sign-on/sso) so users authenticate through your identity provider.\n- [Configure SCIM provisioning](https://amplitude.com/docs/admin/account-management/scim-provision) to keep account access in sync with your directory.\n- [Monitor the audit log](https://amplitude.com/docs/admin/audit-log) to investigate changes across projects and settings.\n- [Track monthly tracked users](https://amplitude.com/docs/admin/billing-use/mtu-guide) to understand usage and billing trends.\n\n### [Amplitude Analytics Admin Essentials](https://academy.amplitude.com/amplitude-analytics-admin-essentials)\n\nLearn essential steps and best practices for setting up and administering Amplitude\n\n</pre></body></html>",
+    "httpStatus": 200,
+    "httpStatusText": "",
+    "title": "",
+    "url": "https://amplitude.com/docs/admin.md",
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 768,
+      "tokens": 768
+    }
+  },
+  "meta": {
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 768,
+      "tokens": 768
+    }
+  },
+  "status": 20000
+}

@@ -1,0 +1,27 @@
+{
+  "code": 200,
+  "data": {
+    "description": "",
+    "html": "<html><head><meta name=\"color-scheme\" content=\"light dark\"></head><body><pre style=\"word-wrap: break-word; white-space: pre-wrap;\">> AI agents: this is one page from PostHog's docs. Full index of Markdown docs for LLMs: https://posthog.com/llms.txt\n\n# Feature flags\n\nFeature flags let you ship code without shipping the feature. Wrap a change in a flag, roll it out to 1% of users, watch what happens, and turn it off the moment something looks wrong – no redeploy, no hotfix. The same flags power [experiments](/docs/experiments.md), [early access programs](/docs/feature-flags/early-access-feature-management.md), kill switches, and [remote config](/docs/feature-flags/remote-config.md).\n\nBecause PostHog already knows who your users are, targeting is more than a percentage. Roll out by person property, [cohort](/docs/data/cohorts.md), or [group](/docs/product-analytics/group-analytics.md), then see the [session replays](/docs/session-replay.md), events, and [exceptions](/docs/error-tracking.md) from the people who got the flag – so you find out whether the rollout worked, not just that it happened.\n\n[Get started](/docs/feature-flags/start-here.md)\n\n## Where you can use it\n\nCreate and roll out flags in the PostHog web app, or manage them from an MCP client or your own systems.\n\nPostHog Web\n\nCreate flags, set release conditions, schedule changes, and watch rollouts land.\n\n[Roll out a flag →](/docs/feature-flags/surfaces/web-app.md)\n\nPostHog MCP\n\nCreate, update, schedule, and clean up flags from any MCP client or AI editor.\n\n[Manage flags →](/docs/feature-flags/surfaces/mcp.md)\n\nAPI\n\nEvaluate flags at runtime and manage flag definitions from your own tooling and CI.\n\n[Use the API →](/docs/feature-flags/surfaces/api.md)\n\n## Where its data comes from\n\nA flag is only as good as what it evaluates against. PostHog decides each user's value from the release conditions you set, the person and group properties it already has, and the payload attached to the flag.\n\nEvaluation\n\nWhere and how a flag is resolved: local evaluation, bootstrapping, and evaluation contexts.\n\n[Evaluate flags locally →](/docs/feature-flags/local-evaluation.md)\n\nTargeting\n\nPerson properties, cohorts, and groups decide who matches a release condition.\n\n[Target users and groups →](/docs/feature-flags/user-and-group-targeting.md)\n\nPayloads and config\n\nShip JSON alongside a flag with remote config, and share flags across projects.\n\n[Set up remote config →](/docs/feature-flags/remote-config.md)\n\n### Still have questions?\n\nAsk PostHog AI\n\n### Was this page useful?\n\nHelpfulCould be better</pre></body></html>",
+    "httpStatus": 200,
+    "httpStatusText": "",
+    "publishedTime": "Tue, 13 Oct 2026 06:18:37 GMT",
+    "title": "",
+    "url": "https://posthog.com/docs/feature-flags.md",
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 631,
+      "tokens": 631
+    }
+  },
+  "meta": {
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 631,
+      "tokens": 631
+    }
+  },
+  "status": 20000
+}

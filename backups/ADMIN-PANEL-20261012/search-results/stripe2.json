@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://en.wikipedia.org",
+    "name": "Role-based access control",
+    "snippet": "In information security, role-based access control (RBAC ) or role-based security is an approach to restricting system access to authorized users. Read more",
+    "host_name": "en.wikipedia.org",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.ibm.com",
+    "name": "What Is Role-Based Access Control (RBAC)?",
+    "snippet": "By limiting user permissions, RBAC makes it harder for employees to maliciously or negligently misuse their access privileges to harm the organization.",
+    "host_name": "www.ibm.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://kubernetes.io",
+    "name": "Using RBAC Authorization",
+    "snippet": "An RBAC Role or ClusterRole contains rules that represent a set of permissions . Permissions are purely additive (there are no \"deny\" rules). A Role always sets ... Read more",
+    "host_name": "kubernetes.io",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.fortra.com",
+    "name": "What is Role-Based Access Control (RBAC)?",
+    "snippet": "Role-based access control (RBAC) uses corporate security policies to restrict network access based on a user's pre-defined role and responsibilities.",
+    "host_name": "www.fortra.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://csrc.nist.gov",
+    "name": "role-based access control (RBAC) - Glossary | CSRC",
+    "snippet": "Role permissions may be inherited through a role hierarchy and typically reflect the permissions needed to perform defined functions within an organization. Read more",
+    "host_name": "csrc.nist.gov",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.imperva.com",
+    "name": "What is Role-Based Access Control | RBAC vs ACL & ABAC",
+    "snippet": "Role-based access control ( RBAC ), also known as role-based security, is a mechanism that restricts system access. It involves setting permissions and privileges",
+    "host_name": "www.imperva.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://auth0.com",
+    "name": "Role-Based Access Control",
+    "snippet": "Role-based access control ( RBAC ) is an authorization strategy to assign permissions to users based on defined roles in an organization. It offers a simple, ... Read more",
+    "host_name": "auth0.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://learn.microsoft.com",
+    "name": "What is Azure role-based access control (Azure RBAC)?",
+    "snippet": "Mar 12, 2024 — Get an overview of Azure role-based access control (Azure RBAC ). Use role assignments to control access to Azure resources.",
+    "host_name": "learn.microsoft.com",
+    "rank": 7,
+    "date": "Mar 12, 2024",
+    "favicon": ""
+  }
+]

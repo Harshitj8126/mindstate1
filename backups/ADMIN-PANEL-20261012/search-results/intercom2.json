@@ -1,0 +1,65 @@
+[
+  {
+    "url": "https://en.wikipedia.org/wiki",
+    "name": "Symbionese Liberation Army",
+    "snippet": "The United Federated Forces of the Symbionese Liberation Army ( SLA ) was a small, American far-left militant organization active between 1973 and 1975; ... Read more",
+    "host_name": "en.wikipedia.org",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://sla.ny.gov",
+    "name": "New York State Liquor Authority | Liquor Authority",
+    "snippet": "Important Information on SLA Technological Upgrades ... Licensees should also report any non-compliance with the ABC Law and SLA rules regarding their operations. Read more",
+    "host_name": "sla.ny.gov",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://en.wikipedia.org/wiki/Service-level_agreement",
+    "name": "Service-level agreement",
+    "snippet": "A service-level agreement ( SLA ) is an agreement, typically a binding contract, between a service provider and a customer that define particular aspects of ... Read more",
+    "host_name": "en.wikipedia.org",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.atlassian.com/itsm/slas",
+    "name": "What Is an SLA? Service Level Agreements Explained",
+    "snippet": "An SLA (service level agreement) is a contract that defines the level of service a customer expects from a provider. See examples, metrics, and setup tips.",
+    "host_name": "www.atlassian.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.cio.com/IT%20Management/Outsourcing",
+    "name": "What is an SLA? Best practices for service-level agreements",
+    "snippet": "A service-level agreement ( SLA ) defines the level of service expected from a vendor, laying out metrics by which service is measured, as well as remedies ...",
+    "host_name": "www.cio.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.ibm.com/think/topics",
+    "name": "What Is an SLA (service level agreement)?",
+    "snippet": "May 30, 2024 — A service level agreement ( SLA ) is a contract between a service provider and a customer that outlines the terms and expectations of provided ...",
+    "host_name": "www.ibm.com",
+    "rank": 5,
+    "date": "May 30, 2024",
+    "favicon": ""
+  },
+  {
+    "url": "https://community.atlassian.com/forums/discussion",
+    "name": "How to Exclude SLA from a Specific Request Type",
+    "snippet": "May 23, 2025 — Hello! I need to exclude a specific request type from a Time to resolution SLA . How should the query be written? I added the screenshots of ...",
+    "host_name": "community.atlassian.com",
+    "rank": 6,
+    "date": "May 23, 2025",
+    "favicon": ""
+  }
+]

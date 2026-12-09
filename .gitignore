@@ -1,0 +1,221 @@
+node_modules/
+.next/
+out/
+build/
+dev.log
+server.log
+*.log
+.env.local
+.env.*.local
+tool-results/
+# NOTE: "upload/" was causing the documents/upload route to be deleted!
+# The .gitignore pattern "upload/" matches ANY directory named "upload" including
+# src/app/api/v1/documents/upload/ — which is the API route for file uploads!
+# We only want to ignore the user-uploaded files in /home/z/my-project/upload/
+# So we use the absolute path pattern instead:
+/upload/
+# Ignore docs/ working notes but ship the Firebase setup guide that
+# auth-view.tsx toasts point users to. Using `docs/*` (not `docs/`)
+# because git can't re-include a file whose parent dir is excluded.
+docs/*
+!docs/FIREBASE-SETUP.md
+# Phase A-D build prompts — must be tracked (were silently dropped by docs/* rule)
+!docs/AI-AGENT-BUILD-PROMPTS/
+!docs/AI-AGENT-BUILD-PROMPTS/*
+download/
+# Ignore tests/ working scratch directory BUT explicitly track our committed
+# phase test files. Without these `!` exceptions, the `tests/` rule silently
+# drops every new *.test.ts file when we run `git add -A`, which has caused
+# real data loss (e.g. tests/phase3-elec-premium.test.ts was wiped in a
+# previous session because it was never tracked).
+#
+# IMPORTANT: we use `tests/*` (not `tests/`) so git still traverses the
+# directory — otherwise the `!` re-includes below would have no effect
+# (git cannot re-include a file whose parent dir is excluded).
+tests/*
+!tests/phase1-elec-erp.test.ts
+!tests/phase1-msme-erp.test.ts
+!tests/phase2-elec-ai.test.ts
+!tests/phase2-msme-growth.test.ts
+!tests/phase3-msme-premium.test.ts
+!tests/phase3-elec-premium.test.ts
+!tests/phase1-asset-consumer.test.ts
+!tests/phase2-promote.test.ts
+!tests/phase3-paid-promo.test.ts
+!tests/phase4-polish.test.ts
+!tests/phase1-pharmacy-erp.test.ts
+!tests/phase2-pharmacy-growth.test.ts
+!tests/phase-a-unified-orchestrator.test.ts
+!tests/phase-b-asset-consumer-ai.test.ts
+!tests/phase-c-proactive-ai.test.ts
+!tests/phase-d-multimodal.test.ts
+!tests/auto-service-erp.test.ts
+!tests/auto-service-erp-phase2-3.test.ts
+# Phase E1 + E2 — Enterprise AI Copilot foundation + agent loop
+!tests/copilot-foundation.test.ts
+!tests/copilot-loop-guard.test.ts
+!tests/copilot-agent-loop.test.ts
+!tests/copilot-asset-promotion.test.ts
+# Phase E3 + E4 — vertical coverage + frontend bridge
+!tests/copilot-vertical-coverage.test.ts
+!tests/copilot-frontend-bridge.test.ts
+# Phase E5 + E6 — context builder + RBAC + budgets + PII redaction
+!tests/copilot-context.test.ts
+!tests/copilot-rbac-budget.test.ts
+# Phase E7 — golden tests + self-learning
+!tests/copilot-self-learning.test.ts
+!tests/copilot-golden/
+!tests/copilot-golden/golden-scenarios.test.ts
+!tests/copilot-golden/results.md
+!tests/copilot-golden/results.xml
+# Phase F1 + F2 — AI Employee enterprise
+!tests/ai-employee-structural.test.ts
+!tests/ai-employee-cross-vertical.test.ts
+# Phase F3 + F4 — unified loop + ROI
+!tests/ai-employee-unified-loop.test.ts
+!tests/ai-employee-roi.test.ts
+# Phase F5 + F6 — learning + supervisor + triggers
+!tests/ai-employee-learning.test.ts
+!tests/ai-employee-triggers.test.ts
+# Phase F7 — tick + predictive + responsive + golden tests
+!tests/ai-employee-ticks.test.ts
+!tests/ai-employee-predictive.test.ts
+!tests/ai-employee-responsive.test.ts
+!tests/ai-employee-golden/
+!tests/ai-employee-golden/golden-scenarios.test.ts
+# R1 Receptionist — Phase 1A: conversation manager + intent detector + customer resolver
+!tests/r1-conversation-manager.test.ts
+# R1 Receptionist — Phase 1B: escalation service + catalog RAG
+!tests/r1-escalation.test.ts
+# R1 Receptionist — Phase 2: booking flow + reminders + coaching-erp bridge
+!tests/r1-booking.test.ts
+# R1 Receptionist — Vertical coverage fix: per-vertical configs + business context + tests for all 10 verticals
+!tests/r1-vertical-coverage.test.ts
+# R1 Receptionist — Phase 3: order flow + status lookup + COD OTP via WhatsApp
+!tests/r1-order.test.ts
+# R1 Receptionist — Phase 4: waitlist + proactive ticks + tool bridge
+!tests/r1-waitlist.test.ts
+# R1 Receptionist — Phase 5: admin dashboard + metrics + config persistence fix
+!tests/r1-admin.test.ts
+# R1 Receptionist — Phase 6: multilingual + CSAT + A/B testing + learning loop
+!tests/r1-multilingual.test.ts
+# R7 Personal Assistant Phase 1A — Conversation Foundation
+!tests/r7-phase-1a.test.ts
+# R7 Personal Assistant Phase 1B — Daily Briefing + Context Building
+!tests/r7-phase-1b.test.ts
+# R7 Personal Assistant Phase 2 — Query + Command Execution
+!tests/r7-phase-2.test.ts
+!tests/r7-phase-2-deep-validation.test.ts
+!tests/r7-phase-3.test.ts
+!tests/r7-phase-4.test.ts
+!tests/r7-phase-5.test.ts
+!tests/r7-phase-6.test.ts
+!tests/r5-phase-1a.test.ts
+!tests/r5-phase-1b.test.ts
+!tests/r5-phase-2.test.ts
+!tests/r5-phase-3.test.ts
+!tests/r5-phase-4.test.ts
+!tests/r5-phase-5.test.ts
+!tests/r4-phase-1a.test.ts
+!tests/r5-closed-loop.test.ts
+!tests/python-runtime-build.sh
+!tests/python-runtime-container.sh
+# Coaching ERP — audit fix 2026-10-12: re-include all 17 coaching test files
+# (previously silently ignored by `tests/*` rule, causing test files to be
+#  present on disk but never committed to git history despite the "Phase X
+#  — N test files" commit messages).
+!tests/coaching-academic.test.ts
+!tests/coaching-exams.test.ts
+!tests/coaching-questions.test.ts
+!tests/coaching-performance.test.ts
+!tests/coaching-faculty.test.ts
+!tests/coaching-admission.test.ts
+!tests/coaching-timetable.test.ts
+!tests/coaching-branch.test.ts
+!tests/coaching-fee-extensions.test.ts
+!tests/coaching-ai-paper.test.ts
+!tests/coaching-ai-analysis.test.ts
+!tests/coaching-ai-doubt.test.ts
+!tests/coaching-parent-otp.test.ts
+!tests/coaching-parent-portal.test.ts
+!tests/coaching-video.test.ts
+!tests/coaching-live-class.test.ts
+!tests/coaching-white-label.test.ts
+# Admin Panel Phase 1 — test files
+!tests/admin-auth.test.ts
+!tests/admin-rbac.test.ts
+!tests/admin-tenant.test.ts
+!tests/admin-team.test.ts
+!tests/admin-audit-log.test.ts
+!tests/admin-dashboard.test.ts
+# Admin Panel Phase 2 — test files
+!tests/admin-support-ticket.test.ts
+!tests/admin-billing.test.ts
+!tests/admin-onboarding.test.ts
+!tests/admin-compliance.test.ts
+!tests/admin-impersonation.test.ts
+# Admin Panel Phase 3 — test files
+!tests/admin-ai-employee.test.ts
+!tests/admin-copilot-tool.test.ts
+!tests/admin-asset-promo.test.ts
+!tests/admin-feature-flag.test.ts
+!tests/admin-ai-governance.test.ts
+# Admin Panel Phase 4 — test files
+!tests/admin-analytics.test.ts
+!tests/admin-integration.test.ts
+!tests/admin-report.test.ts
+!tests/admin-incident.test.ts
+!tests/admin-white-label.test.ts
+# Admin Panel — API Key Management test
+!tests/admin-api-keys.test.ts
+skills/
+mini-services/*
+# Exception: track the ml-inference + delivery-realtime + clinic-realtime
+# mini-service source files (NOT their node_modules), because they're part
+# of the production architecture. Without these re-includes, the .gitignore
+# rule silently drops the mini-service source on `git add -A`, leading to
+# data loss when workspaces restart (this is how clinic-realtime was lost
+# in the first place — restored via RESTORE-AUDIT-FULL-20261006).
+# IMPORTANT: we use `mini-services/*` (not `mini-services/`) so git still
+# traverses the directory — otherwise the `!` re-includes below would have
+# no effect (git cannot re-include a file whose parent dir is excluded).
+!mini-services/ml-inference/
+!mini-services/ml-inference/index.ts
+!mini-services/ml-inference/package.json
+!mini-services/ml-inference/bun.lock
+!mini-services/delivery-realtime/
+!mini-services/delivery-realtime/index.ts
+!mini-services/delivery-realtime/package.json
+!mini-services/delivery-realtime/.env
+!mini-services/delivery-realtime/prisma/
+!mini-services/delivery-realtime/prisma/schema.prisma
+!mini-services/clinic-realtime/
+!mini-services/clinic-realtime/index.ts
+!mini-services/clinic-realtime/package.json
+# Phase E4 — copilot-realtime mini-service (Socket.IO port 3006)
+!mini-services/copilot-realtime/
+!mini-services/copilot-realtime/index.ts
+!mini-services/copilot-realtime/package.json
+!mini-services/copilot-realtime/bun.lock
+# Phase E6 — copilot-browser mini-service (Playwright stub port 3007)
+!mini-services/copilot-browser/
+!mini-services/copilot-browser/index.ts
+!mini-services/copilot-browser/package.json
+!mini-services/copilot-browser/bun.lock
+agent-ctx/
+
+# R7 Phase 2 deep validation — dev server PID (created at runtime by `bun run dev`)
+next.pid
+
+# R7 Phase 3 — watchdog PID (created at runtime by the dev server watchdog)
+watchdog.pid
+!tests/r4-phase-1b.test.ts
+!tests/r4-phase-2.test.ts
+!tests/r4-phase-3.test.ts
+!tests/r4-gap-validation.test.ts
+!tests/r4-phase-4.test.ts
+!tests/r4-phase-5.test.ts
+!tests/r4-phase-6.test.ts
+.env
+.env.*
+node_modules/

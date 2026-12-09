@@ -1,0 +1,65 @@
+[
+  {
+    "url": "https://razorpay-881012b3.mintlify.app",
+    "name": "All Webhook Events - Documentation - Razorpay",
+    "snippet": "List of all Payments , Partners and Payouts webhook events. Refunds Invoices Settlements FAQs. Given below is the complete list of webhook events for Payments .  ...",
+    "host_name": "razorpay-881012b3.mintlify.app",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://support.knorish.com",
+    "name": "Razorpay Integration",
+    "snippet": "Webhook URL passes the data from Razorpay to your account confirming payment details. Enable the Webhook listed to connect Razorpay with in your account.",
+    "host_name": "support.knorish.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://tinycommand.com",
+    "name": "RazorPay integration: 3 triggers, 4 actions",
+    "snippet": "TinyCommand supports 3 real-time RazorPay triggers, including \" RazorPay Payment Captured\", \" RazorPay Payment Failed\", \" RazorPay Refund Processed\". Each ...",
+    "host_name": "tinycommand.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://mindcloud.co",
+    "name": "Create Payment Refund - Razorpay API - Universal API",
+    "snippet": "Creates a refund for a payment in Razorpay . POST Razorpay API endpoint with curl example and sample response — auth handled by MindCloud.",
+    "host_name": "mindcloud.co",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://drdroid.io",
+    "name": "Razorpay Refund process fails with an error code",
+    "snippet": "1. Verify Refund Parameters ... Ensure that all refund parameters are correct. Double-check the refund amount, currency, and transaction ID. Refer to the Razorpay ...",
+    "host_name": "drdroid.io",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.terra-insight.com",
+    "name": "Chargeback Dispute Won: Recovery Reconciliation Label Gap",
+    "snippet": "Jul 1, 2026 — Chargeback filed on 20 February — 45 days after the transaction, the issuer files a chargeback on grounds of “unauthorised transaction”.",
+    "host_name": "www.terra-insight.com",
+    "rank": 5,
+    "date": "Jul 1, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://avik.hashnode.dev",
+    "name": "Master RazorPay WebHooks for Reliable Payments",
+    "snippet": "Aug 13, 2024 — In the Razorpay dashboard , navigate to the webhook section (Developer Option in the Sidebar) and add your endpoint URL (Deployed). · Choose ...",
+    "host_name": "avik.hashnode.dev",
+    "rank": 6,
+    "date": "Aug 13, 2024",
+    "favicon": ""
+  }
+]

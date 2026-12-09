@@ -1,0 +1,29 @@
+[
+  {
+    "url": "https://www.who.int",
+    "name": "Hepatitis B",
+    "snippet": "Jul 28, 2026 — Hepatitis B is a viral infection that attacks the liver and can cause both acute and chronic disease. The virus is most commonly transmitted ... Read more",
+    "host_name": "www.who.int",
+    "rank": 0,
+    "date": "Jul 28, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.nccn.org",
+    "name": "b-cell.pdf",
+    "snippet": "No information is available for this page. Learn why",
+    "host_name": "www.nccn.org",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://pubs.acs.org",
+    "name": "The Journal of Physical Chemistry B | ACS Publications",
+    "snippet": "The Journal of Physical Chemistry B reports experimental , theoretical and computational research articles in biophysics, biomaterials, liquids, and soft matter. Read more",
+    "host_name": "pubs.acs.org",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  }
+]

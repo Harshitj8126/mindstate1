@@ -1,0 +1,30 @@
+{
+  "code": 200,
+  "data": {
+    "description": "",
+    "external": {},
+    "html": "<html lang=\"en\"><head>\n\t\t<title>Indian - Computer Emergency Response Team</title>\n <meta http-equiv=\"X-UA-Compatible\" content=\"IE=EmulateIE7\">\n\t</head>\n\t<frameset rows=\"0,*\">\n\t\t<frame name=\"top_frame\" title=\"top_frame\" target=\"contents\" src=\"about:blank\" frameborder=\"no\" scrolling=\"no\">\n\t\t<frame name=\"test\" title=\"test\" src=\"./s2cMainServlet?pageid=PUBWEL01\" frameborder=\"no\" scrolling=\"yes\">\n\t</frameset>\n\t\n\t\n\t</html>",
+    "httpStatus": 200,
+    "httpStatusText": "OK",
+    "metadata": {
+      "lang": "en"
+    },
+    "title": "Indian - Computer Emergency Response Team",
+    "url": "https://www.cert-in.org.in/",
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 128,
+      "tokens": 128
+    }
+  },
+  "meta": {
+    "usage": {
+      "measuredTokens": 0,
+      "outputTokens": 0,
+      "scaledTokens": 128,
+      "tokens": 128
+    }
+  },
+  "status": 20000
+}

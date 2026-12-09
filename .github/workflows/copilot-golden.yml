@@ -1,0 +1,72 @@
+# Phase E7 gap-fix #9 — CI integration for the Copilot golden test suite
+#
+# Runs `bun run test:copilot-golden` on every PR + on every push to main.
+# A regression in any golden test (or a drop in the LLM-as-judge average
+# score below 0.85) blocks merge.
+#
+# See: backups/AI-COPILOT-ENTERPRISE-20261007/MASTER-PROMPT.md (Phase E7)
+
+name: Copilot Golden Tests
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "src/lib/copilot/**"
+      - "tests/copilot-golden/**"
+      - "tests/copilot-*.test.ts"
+      - "scripts/run-copilot-evals.ts"
+      - "prisma/schema.prisma"
+      - ".github/workflows/copilot-golden.yml"
+  push:
+    branches: [main, master]
+    paths:
+      - "src/lib/copilot/**"
+
+jobs:
+  copilot-golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Generate Prisma client
+        run: bun run db:generate
+
+      - name: Push schema
+        run: bun run db:push
+        env:
+          DATABASE_URL: file:./db/ci-test.db
+
+      - name: Seed capability map
+        run: bun run db:seed:capability-map
+        env:
+          DATABASE_URL: file:./db/ci-test.db
+
+      - name: Generate feature docs
+        run: bun run db:generate-feature-docs
+        env:
+          DATABASE_URL: file:./db/ci-test.db
+
+      - name: Run golden test suite + LLM-as-judge
+        run: bun run test:copilot-golden
+        env:
+          DATABASE_URL: file:./db/ci-test.db
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: copilot-golden-results
+          path: |
+            tests/copilot-golden/results.xml
+            tests/copilot-golden/results.md

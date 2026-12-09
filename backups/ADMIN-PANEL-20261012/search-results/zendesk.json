@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://www.merriam-webster.com/dictionary/agent",
+    "name": "AGENT Definition & Meaning",
+    "snippet": "6 days ago — The meaning of AGENT is one that acts or exerts power . a computer application designed to automate certain tasks (such as gathering information ...",
+    "host_name": "www.merriam-webster.com",
+    "rank": 0,
+    "date": "Oct 7, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.ibm.com/think/topics/ai-agents",
+    "name": "What Are AI Agents? | IBM",
+    "snippet": "An artificial intelligence (AI) agent refers to a system or program that is capable of autonomously performing tasks on behalf of a user or another system.",
+    "host_name": "www.ibm.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://docs.datadoghq.com/agent",
+    "name": "Agent",
+    "snippet": "The Datadog Agent is software that runs on your hosts. It collects events and metrics from hosts and sends them to Datadog, where you can analyze your ... Read more",
+    "host_name": "docs.datadoghq.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://wesmckinney.com/blog/agent-ergonomics",
+    "name": "From Human Ergonomics to Agent Ergonomics",
+    "snippet": "Jan 20, 2026 — Agents compile-and-test one-to-two orders of magnitude more often than their human counterparts, so any extra friction here is punishing.",
+    "host_name": "wesmckinney.com",
+    "rank": 3,
+    "date": "Jan 20, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://simonwillison.net/Sep/agents",
+    "name": "I think “agent” may finally have a widely enough agreed",
+    "snippet": "Sep 18, 2025 — Moving forward, when I talk about agents I'm going to use this: An LLM agent runs tools in a loop to achieve a goal. I've been very hesitant to ... Read more",
+    "host_name": "simonwillison.net",
+    "rank": 4,
+    "date": "Sep 18, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.langchain.com/blog/what-is-an-agent",
+    "name": "What is an AI agent?",
+    "snippet": "An AI agent is a system that uses a large language model to decide the control flow of an application.",
+    "host_name": "www.langchain.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.sos.mn.gov/other-ways-to-vote",
+    "name": "Have an agent pick up your ballot (agent delivery)",
+    "snippet": "To qualify for agent delivery under MS 203B.11, subd. 4, you must: live in a. nursing home; assisted living facility; residential treatment center ... Read more",
+    "host_name": "www.sos.mn.gov",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://en.wikipedia.org/wiki/Agent",
+    "name": "Agent",
+    "snippet": "Software agent , a piece of software that acts for a user or other program User agent , software that is acting on behalf of a user",
+    "host_name": "en.wikipedia.org",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  }
+]

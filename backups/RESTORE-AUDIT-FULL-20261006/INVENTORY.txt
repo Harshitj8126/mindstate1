@@ -1,0 +1,84 @@
+=== Full Platform Inventory Snapshot ===
+
+Total Prisma models: 352
+  - Elec*: 43 (Phase 1 + 2 + 3)
+  - Msme*: 41 (Phase 1 + 2 + 3)
+  - Salon*: 30
+  - Med*: 21 (Pharmacy)
+  - Clinic*: 11 (Appointment booking)
+  - Rest*: 23 (Restaurant)
+  - Crm*: 35 (Real Estate)
+  - Asset*: 14 (ASSET consumer + promotions P3 Phase 1-4)
+  - Travel*: 2
+  - Auto*: 3
+  - Plus core models (Tenant, User, UniversalInvoice, ChannelEvent, etc.)
+
+Per-vertical lib file counts (src/lib/):
+  - kirana-*.ts: 32 (kirana-accounting, kirana-ai-ordering, kirana-bank, etc.)
+  - salon-*.ts: 9
+  - real-estate-*.ts: 7
+  - restaurant-erp/: 23
+  - pharmacy-erp/: 19
+  - msme-erp/: 36
+  - elec-erp/: 37 (Phase 1 + 2 + 3)
+  - clinic/: 9 (api-helpers, booking-service, doctor-availability, multi-channel-coordinator, pre-visit-questionnaire, reminder, slot, telemedicine, waitlist)
+  - Plus core: auth, db, api-helpers, plans, ai-agent, retrieval, embeddings, vector-store, whatsapp-*, instagram-*, channel-*, asset-promo-*, integration-*, notification-*, push-service, razorpay-*, firebase-client, etc.
+
+Per-vertical API route folder counts (route.ts files):
+  - kirana: 76
+  - salon: 48
+  - restaurant: 89
+  - retail: 3
+  - medical: 8
+  - pharmacy: 53
+  - msme: 158
+  - electronics: 237 (Phase 1 + 2 + 3)
+  - clinic: 39 (appointment booking)
+  - coaching: 7 (legacy — removed but still tracked)
+  - Plus: auth, channels, conversations, inbox, contacts, crm, customers,
+    integrations, notifications, broadcasts, campaigns, team, tickets, tasks,
+    kb, folders, invoices, billing, admin, widget, ai-agent, internal-assistant,
+    automation, proactive, recommendations, reminders, segments, opt-outs,
+    order-events, ops, pos, public, push, query, rag, safe-send, scheduler,
+    capture, cash-reconciliation, content, delivery, dev, discovery, documents,
+    folders, gst-config, gst-report, insights, labels, analytics, asset, auto,
+    agency, chatbots
+
+Dashboard tabs (59 total): admin, agency, ai-agent, ai-center, ai-employee,
+analytics, approvals, asset-promote-view, asset, auto, automation, billing,
+billing-settings, broadcasts, campaigns, channels, chatbot-config, coaching,
+conversations, crm, customer-intelligence-card, daily-ops, electronics, embed-share,
+inbox, integrations, kirana-checkout-view, kirana, knowledge-base, marketing,
+medical, msme, overview, owner-commands, payment-gateway-settings, pos-sync,
+real-estate-ai, real-estate-bookings, real-estate-brokers, real-estate-dashboard,
+real-estate-emi, real-estate-leases, real-estate-postsales, real-estate-projects,
+real-estate-reports, real-estate-rera, real-estate-shared, real-estate-visits,
+restaurant, retail, salon, settings, smart-insights, stat-card, team, tickets,
+travel
+
+Test files (now properly tracked in git):
+  - tests/phase1-elec-erp.test.ts (86 assertions)
+  - tests/phase2-elec-ai.test.ts (58 assertions)
+  - tests/phase3-elec-premium.test.ts (144 assertions)
+  - tests/phase1-msme-erp.test.ts (132 assertions)
+  - tests/phase2-msme-growth.test.ts (96 assertions)
+  - tests/phase3-msme-premium.test.ts (69 assertions)
+  - tests/phase1-asset-consumer.test.ts (65 assertions, RESTORED)
+  - tests/phase2-promote.test.ts (40 assertions, RESTORED)
+  - tests/phase3-paid-promo.test.ts (61 assertions, RESTORED)
+  - tests/phase4-polish.test.ts (44 assertions, RESTORED)
+  - tests/phase1-pharmacy-erp.test.ts (54 assertions, RESTORED)
+  - tests/phase2-pharmacy-growth.test.ts (31 assertions, RESTORED)
+
+Mini-services (3, all running):
+  - mini-services/delivery-realtime/ (port 3004, socket.io for delivery tracking)
+  - mini-services/ml-inference/ (port 3005, embeddings + reranking models)
+  - mini-services/clinic-realtime/ (port 3030, socket.io for clinic appointment events — RESTORED)
+
+Codebase totals:
+  - src/lib/ .ts files: 304
+  - src/app/api/ route.ts files: 1099
+  - src/components/ .tsx files: 141
+  - tests/ .test.ts files: 12
+  - prisma/schema.prisma models: 352
+  - Total tracked files in git: 2447+

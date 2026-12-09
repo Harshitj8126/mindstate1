@@ -1,0 +1,303 @@
+// MindStack AI — Prisma schema
+// Multi-tenant white-label AI chatbot + inventory sync platform for India's MSMEs.
+// Adapted for SQLite (no native enums/JSON — use String + app-layer validation).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Tenants (one per registered business) ───────────────────────────────────
+model Tenant {
+  id              String   @id @default(cuid())
+  name            String                        // business name
+  businessType    String   @default("retail")   // restaurant|medical_store|retail|coaching|salon|real_estate|electronics|auto_service|travel|agency
+  planTier        String   @default("growth")   // student|starter|growth|professional|business
+  whatsappNumber  String?
+  city            String?
+  status          String   @default("active")   // active|suspended|cancelled
+  queryCountMonth Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  users              User[]
+  chatbots           Chatbot[]
+  documents          KnowledgeDocument[]
+  inventoryItems     InventoryItem[]
+  posConnections     PosConnection[]
+  conversations      Conversation[]
+  analyticsEvents    AnalyticsEvent[]
+  subscription       Subscription?
+  invoices           Invoice[]
+  onboardingProgress OnboardingProgress?
+
+  @@index([status])
+}
+
+// ─── Users (dashboard users — multiple per tenant) ───────────────────────────
+model User {
+  id             String   @id @default(cuid())
+  tenantId       String
+  email          String   @unique
+  hashedPassword String?
+  name           String?
+  role           String   @default("owner") // owner|admin|viewer
+  lastLogin      DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessions Session[]
+
+  @@index([tenantId])
+}
+
+// ─── Sessions (JWT refresh tokens / persistent logins) ───────────────────────
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─── Onboarding progress (5-step checklist) ──────────────────────────────────
+model OnboardingProgress {
+  id              String   @id @default(cuid())
+  tenantId        String   @unique
+  step1Named      Boolean  @default(false) // Name your chatbot
+  step2Uploaded   Boolean  @default(false) // Upload a document
+  step3Whatsapp   Boolean  @default(false) // Set WhatsApp number
+  step4Widget     Boolean  @default(false) // Copy widget code
+  step5Test       Boolean  @default(false) // Send a test message
+  completedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// ─── Chatbots (one tenant can have multiple on Professional/Business tiers) ──
+model Chatbot {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  name               String   @default("AI Assistant")
+  avatarUrl          String?
+  brandColor         String   @default("#145A32") // deep green (no-blue rule)
+  tone               String   @default("friendly") // formal|friendly|casual
+  welcomeMsg         String   @default("Namaste! How can I help you today?")
+  fallbackMsg        String   @default("I'm sorry, I don't have that information right now. Please call us for details.")
+  escalationMsg      String   @default("Let me connect you with our team. Please call us or we'll get back to you shortly.")
+  language           String   @default("auto") // auto|en|hi
+  businessHoursStart String   @default("09:00")
+  businessHoursEnd   String   @default("21:00")
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  documents     KnowledgeDocument[]
+  conversations Conversation[]
+
+  @@index([tenantId])
+}
+
+// ─── Knowledge documents (uploaded files) ────────────────────────────────────
+model KnowledgeDocument {
+  id            String   @id @default(cuid())
+  tenantId      String
+  chatbotId     String
+  filename      String
+  originalName  String
+  fileType      String   // pdf|docx|xlsx|csv|txt|image
+  content       String             // extracted full text
+  status        String   @default("processing") // queued|processing|active|error
+  chunkCount    Int      @default(0)
+  pageCount     Int      @default(0)
+  errorMessage  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chatbot  Chatbot         @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
+  chunks   DocumentChunk[]
+
+  @@index([tenantId])
+  @@index([chatbotId])
+}
+
+// ─── Document chunks (for RAG retrieval) ─────────────────────────────────────
+model DocumentChunk {
+  id          String   @id @default(cuid())
+  documentId  String
+  tenantId    String
+  chatbotId   String
+  chunkIndex  Int
+  text        String
+  // BM25 term-frequency map stored as JSON: { [term]: saturatedTf }
+  terms       String
+  // Raw token count of the chunk — used for BM25 length normalization
+  wordCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  document KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([tenantId])
+  @@index([chatbotId])
+}
+
+// ─── Inventory items (live POS sync) ─────────────────────────────────────────
+model InventoryItem {
+  id               String   @id @default(cuid())
+  tenantId         String
+  skuId            String
+  name             String
+  category         String   @default("General")
+  description      String?
+  unitPrice        Float    @default(0)
+  quantityInStock  Float    @default(0)
+  unitOfMeasure    String   @default("unit")
+  isAvailable      Boolean  @default(true)
+  lowStockThreshold Float   @default(5)
+  lastSyncedAt     DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([skuId])
+}
+
+// ─── POS connections ─────────────────────────────────────────────────────────
+model PosConnection {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  posType            String   // tally|vyapar|petpooja|marg|zoho|urbanpiper|csv
+  syncIntervalMinutes Int     @default(15)
+  lastSyncAt         DateTime?
+  status             String   @default("connected") // connected|syncing|error|disconnected
+  config             String             // JSON: connection-specific settings
+  skuCount           Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  syncLogs PosSyncLog[]
+
+  @@index([tenantId])
+}
+
+model PosSyncLog {
+  id            String   @id @default(cuid())
+  posConnectionId String
+  status        String   // success|error|partial
+  itemsSynced   Int      @default(0)
+  message       String?
+  startedAt     DateTime @default(now())
+  completedAt   DateTime?
+
+  posConnection PosConnection @relation(fields: [posConnectionId], references: [id], onDelete: Cascade)
+
+  @@index([posConnectionId])
+}
+
+// ─── Conversations & messages ────────────────────────────────────────────────
+model Conversation {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  chatbotId             String
+  channel               String   @default("widget") // whatsapp|widget|demo
+  customerIdentifierHash String             // SHA-256
+  sessionId             String
+  startedAt             DateTime @default(now())
+  lastMessageAt         DateTime @default(now())
+  messageCount          Int      @default(0)
+  escalated             Boolean  @default(false)
+  resolved              Boolean  @default(false)
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chatbot  Chatbot  @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@index([tenantId])
+  @@index([chatbotId])
+  @@index([channel])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String   // user|assistant
+  content        String
+  modelUsed      String?
+  responseMs     Int      @default(0)
+  cacheHit       Boolean  @default(false)
+  confidence     Float?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+}
+
+// ─── Analytics events (raw event log) ────────────────────────────────────────
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  tenantId   String
+  chatbotId  String?
+  eventType  String   // query_received|query_answered|query_fallback|escalation_triggered|session_started|document_uploaded|sync_completed|whatsapp_message_sent
+  properties String             // JSON
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([eventType])
+  @@index([createdAt])
+}
+
+// ─── Billing ─────────────────────────────────────────────────────────────────
+model Subscription {
+  id                 String   @id @default(cuid())
+  tenantId           String   @unique
+  plan               String   @default("growth") // student|starter|growth|professional|business
+  status             String   @default("trialing") // trialing|active|halted|cancelled
+  amount             Float    @default(999)
+  currency           String   @default("INR")
+  currentPeriodStart DateTime @default(now())
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoices Invoice[]
+
+  @@index([tenantId])
+}
+
+model Invoice {
+  id         String   @id @default(cuid())
+  tenantId   String
+  subscriptionId String?
+  amount     Float
+  status     String   @default("paid") // paid|pending|failed
+  periodStart DateTime
+  periodEnd   DateTime
+  invoiceNumber String?
+  createdAt  DateTime @default(now())
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+}

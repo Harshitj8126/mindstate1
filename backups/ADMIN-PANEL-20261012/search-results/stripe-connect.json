@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://docs.stripe.com/reports/payout-reconciliation",
+    "name": "Payout reconciliation report",
+    "snippet": "The Payout reconciliation report helps you match the payouts you receive in your bank account with the batches of payments and other transactions that they ... Read more",
+    "host_name": "docs.stripe.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://stripe.com/connect/features",
+    "name": "Stripe Connect: Online Marketplace Payments Platform",
+    "snippet": "real-time AI fraud detection across your entire platform. Support complex workflows like refunds and disputes. Let their bank account and address.",
+    "host_name": "stripe.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://docs.stripe.com/connect/best-practices",
+    "name": "Best practices for risk management",
+    "snippet": "Payouts from the connected account remain paused until payouts when suspicious behavior is detected. Use the built-in fraud tools to identify. If you suspect ...",
+    "host_name": "docs.stripe.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://stripe.com/connect",
+    "name": "Stripe Connect | Platform and Marketplace Payment",
+    "snippet": "Stripe Connect is the fastest and easiest way to integrate payments and financial services into your software platform or marketplace.",
+    "host_name": "stripe.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://support.stripe.com/questions",
+    "name": "Managing Connect payout failures",
+    "snippet": "Connect users can now easily identify connected accounts that will experience repeated payout failures, use tools to fix the error, and block potentially ... Read more",
+    "host_name": "support.stripe.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.finlens.app/Blogs",
+    "name": "Why Stripe Payouts Don't Match Your Bank Deposits (and",
+    "snippet": "Jun 1, 2026 — Stripe's native bank reconciliation is US only, auto payout only , and doesn't work for Connect accounts. Finlens decomposes every payout into ... Read more",
+    "host_name": "www.finlens.app",
+    "rank": 5,
+    "date": "Jun 1, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.acodei.com/Blog",
+    "name": "Stripe Payout Reconciliation in QuickBooks: Complete Guide",
+    "snippet": "May 1, 2026 — If you win the dispute , Stripe credits the disputed amount back. The $15 fee is not returned. Record the credit as a reversal against Disputed ...",
+    "host_name": "www.acodei.com",
+    "rank": 6,
+    "date": "May 1, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://refgrow.com/Blog",
+    "name": "Stripe Connect Accounts: A Guide for SaaS & Platforms",
+    "snippet": "Apr 15, 2026 — Who is responsible for verification ; Who absorbs losses from refunds or disputes; When money moves; What data finance needs for reconciliation. Read more",
+    "host_name": "refgrow.com",
+    "rank": 7,
+    "date": "Apr 15, 2026",
+    "favicon": ""
+  }
+]

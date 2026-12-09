@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://dictionary.cambridge.org",
+    "name": "FEATURE | English meaning - Cambridge Dictionary",
+    "snippet": "FEATURE definition: 1. a typical quality or an important part of something : 2. a part of a building or of an area of…. Learn more.",
+    "host_name": "dictionary.cambridge.org",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.merriam-webster.com",
+    "name": "FEATURE Definition & Meaning",
+    "snippet": "The meaning of FEATURE is the structure, form, or appearance especially of a person. This year's models include several new safety features .",
+    "host_name": "www.merriam-webster.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.ogc.org",
+    "name": "OGC WFS Standard | Web Feature Service Specification",
+    "snippet": "The OGC WFS Standard defines interfaces for querying, retrieving, and managing geospatial feature data via interoperable Web services and APIs.",
+    "host_name": "www.ogc.org",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://perldoc.perl.org",
+    "name": "Perl pragma to enable new features - Perldoc Browser",
+    "snippet": "It is usually impossible to add new syntax to Perl without breaking some existing programs. This pragma provides a way to minimize that risk.",
+    "host_name": "perldoc.perl.org",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://community.adobe.com",
+    "name": "Feature Requests",
+    "snippet": "Feature Requests Share ideas, vote on what matters most, and help shape what Adobe builds next.",
+    "host_name": "community.adobe.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://openlayers.org",
+    "name": "OpenLayers v10.11.0 API - Class: Feature",
+    "snippet": "A vector object for geographic features with a geometry and other attribute properties, similar to the features in vector file formats like GeoJSON.",
+    "host_name": "openlayers.org",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  }
+]

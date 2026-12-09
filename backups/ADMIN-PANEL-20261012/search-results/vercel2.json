@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://myaccount.google.com/intro/dashboard?hl=en-US",
+    "name": "Google Dashboard",
+    "snippet": "Sign in to see and manage the data in your Google Account Sign in Google Account settings",
+    "host_name": "myaccount.google.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.dashboard.us",
+    "name": "Dashboard",
+    "snippet": "Dashboard is an arts agency that connects artists with space to re-imagine experience. Through human-centered design and experiential events, ...",
+    "host_name": "www.dashboard.us",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.cccco.edu/educational-services-and-support",
+    "name": "Transfer-Level English, English as a Second Language",
+    "snippet": "This dashboard provides completion rates for transfer-level English, transfer-level English-equivalent ESL and mathematics (or equivalent quantitative.",
+    "host_name": "www.cccco.edu",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.caschooldashboard.org",
+    "name": "California School Dashboard (CA Dept of Education)",
+    "snippet": "The California School Dashboard provides parents and educators with meaningful information on school and district progress so they can participate in decisions ... Read more",
+    "host_name": "www.caschooldashboard.org",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.transportation.gov/grants/dashboard",
+    "name": "DOT Competitive Grants Dashboard",
+    "snippet": "Mar 17, 2025 — Designed with all communities in mind, the Dashboard identifies grant programs with rural and Tribal set-asides or match waivers available. The ... Read more",
+    "host_name": "www.transportation.gov",
+    "rank": 4,
+    "date": "Mar 17, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://medicaid.ncdhhs.gov/reports",
+    "name": "Medicaid Expansion Enrollment Dashboard",
+    "snippet": "This dashboard, updated monthly, tracks how many people are enrolled in NC Medicaid as a result of Medicaid expansion. View and filter below by health plan…",
+    "host_name": "medicaid.ncdhhs.gov",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://comptroller.nyc.gov/services/for-the-public",
+    "name": "Dashboard - Office of the New York City Comptroller Mark",
+    "snippet": "Audit Committee Workers' Rights Data Dashboards Agency . Comptroller's Office analysis of data provided by the Department of Correction. (212) 669-3916",
+    "host_name": "comptroller.nyc.gov",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://dashboard.formlabs.com",
+    "name": "Formlabs Dashboard",
+    "snippet": "No information is available for this page. Learn why",
+    "host_name": "dashboard.formlabs.com",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  }
+]

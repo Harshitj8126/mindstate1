@@ -1,0 +1,65 @@
+[
+  {
+    "url": "https://kubernetes.io",
+    "name": "Deployments",
+    "snippet": "Rollback to an earlier Deployment revision if the current state of the Deployment is not stable. Each rollback updates the revision of the Deployment . Scale up ... Read more",
+    "host_name": "kubernetes.io",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.militaryonesource.mil",
+    "name": "Military Deployment Support",
+    "snippet": "Access resources and support to prepare for and navigate military deployments , ensuring smooth transitions for service members and their families.",
+    "host_name": "www.militaryonesource.mil",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://elixirforum.com",
+    "name": "Where can one learn about zero downtime deployment",
+    "snippet": "I know zero downtime deployment can mean different things depending on your application and what your users can tolerate so expectations can vary vastly ... Read more",
+    "host_name": "elixirforum.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.merriam-webster.com",
+    "name": "DEPLOYMENT Definition & Meaning",
+    "snippet": "3 days ago — The meaning of DEPLOYMENT is the act or movement of deploying or the state of being deployed. How to use deployment in a sentence.",
+    "host_name": "www.merriam-webster.com",
+    "rank": 3,
+    "date": "Oct 10, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://answers.netlify.com",
+    "name": "Site not updating following a new deploy",
+    "snippet": "Mar 25, 2025 — If you're using Drag & Drop as your deployment method, make sure you are updating the existing site (and not accidentally creating a new one). Read more",
+    "host_name": "answers.netlify.com",
+    "rank": 4,
+    "date": "Mar 25, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://community.fabric.microsoft.com",
+    "name": "Deployment pipeline not detecting report changes",
+    "snippet": "Feb 24, 2026 — Today we found out that deployment pipeline doesn't work properly.Business user informed us he made changes on the report, but when checking deployment ...",
+    "host_name": "community.fabric.microsoft.com",
+    "rank": 5,
+    "date": "Feb 24, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://community.broadcom.com",
+    "name": "\"Unable to get deployment status.\" | VMware vSphere",
+    "snippet": "I'm sort of a neophyte. I've installed vCenter 7.0.3/20150588 in a non-production environment for learning purposes. I cannot access the VAMI.",
+    "host_name": "community.broadcom.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  }
+]

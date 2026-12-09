@@ -1,0 +1,38 @@
+[
+  {
+    "url": "https://myaccount.google.com/intro/dashboard?hl=en-US",
+    "name": "Google Dashboard",
+    "snippet": "Sign in to see and manage the data in your Google Account. Sign in. Google Account settings . Search. Clear search. Close search. Main menu. Google apps. Read more",
+    "host_name": "myaccount.google.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.cccco.edu",
+    "name": "Transfer-Level English, English as a Second Language",
+    "snippet": "This dashboard provides completion rates for transfer-level English, transfer-level English-equivalent ESL and mathematics (or equivalent quantitative.",
+    "host_name": "www.cccco.edu",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://nemsis.org",
+    "name": "DRUG OVERDOSE SURVEILLANCE DASHBOARD",
+    "snippet": "Aug 7, 2024 — An unexpected error occurred. If you continue to receive this error please contact your Tableau Server Administrator. Read more",
+    "host_name": "nemsis.org",
+    "rank": 2,
+    "date": "Aug 7, 2024",
+    "favicon": ""
+  },
+  {
+    "url": "https://medicaid.ncdhhs.gov",
+    "name": "Medicaid Expansion Enrollment Dashboard",
+    "snippet": "This dashboard , updated monthly, tracks how many people are enrolled in NC Medicaid as a result of Medicaid expansion. View and filter below by health plan…",
+    "host_name": "medicaid.ncdhhs.gov",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  }
+]

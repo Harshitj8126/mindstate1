@@ -1,0 +1,65 @@
+[
+  {
+    "url": "https://stripe.com/billing",
+    "name": "Stripe Billing | Recurring Payments & Subscription Solutions",
+    "snippet": "Stripe Billing lets you localize pricing, customize billing logic, and collect payments faster. Unify subscriptions and usage-based billing into one automated ...",
+    "host_name": "stripe.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://console.cloud.google.com/billing",
+    "name": "Google Cloud Billing Console",
+    "snippet": "No information is available for this page. Learn why",
+    "host_name": "console.cloud.google.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://docs.cloud.google.com/billing/docs/how-to/modify-project",
+    "name": "Enable, disable, or change billing for a project",
+    "snippet": "4 days ago — This document describes how to manage Cloud Billing for each of your Google Cloud projects and teaches you how to link and unlink projects ... Read more",
+    "host_name": "docs.cloud.google.com",
+    "rank": 2,
+    "date": "Oct 9, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://en.wikipedia.org/wiki/Billing",
+    "name": "Billing",
+    "snippet": "Billing may refer to: The process of sending an invoice (a bill ) to customers for goods or services Electronic billing Medical billing , a payment practice",
+    "host_name": "en.wikipedia.org",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.cpuc.ca.gov/customer-generation",
+    "name": "Net Energy Metering and Net Billing",
+    "snippet": "The IOUs refer to the NBT as the “Solar Billing Plan.” As with NEM, onsite generation is first used to serve onsite load under the NBT, offsetting energy costs. Read more",
+    "host_name": "www.cpuc.ca.gov",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.travelers.com/pay-your-bill",
+    "name": "Pay Your Bill",
+    "snippet": "Pay your Travelers Insurance bill online . Make a one-time payment, or login or register for MyTravelers to pay your bill and manage your insurance policies.",
+    "host_name": "www.travelers.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.guard.com/payments",
+    "name": "Payment Center",
+    "snippet": "Our payment center allows you to make a credit card payment , transfer bank funds, set up recurring payments and view billing history.",
+    "host_name": "www.guard.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  }
+]
